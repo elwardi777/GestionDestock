@@ -1,0 +1,160 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  min-height: 100%;
+  overflow-x: clip;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100%;
+  overflow-x: clip;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: #F5F7F5;
+  color: #18251C;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes subtleBgZoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes dflToastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dflToastExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+@keyframes dflToastProgress {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+.dfl-fade-in {
+  animation: fadeInUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dfl-stagger-1 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both; }
+.dfl-stagger-2 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.09s both; }
+.dfl-stagger-3 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
+.dfl-stagger-4 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.19s both; }
+.dfl-stagger-5 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both; }
+
+.dfl-bg-zoom {
+  animation: subtleBgZoom 24s ease-in-out infinite alternate;
+}
+
+.dfl-toast-enter {
+  animation: dflToastEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dfl-toast-exit {
+  animation: dflToastExit 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dfl-toast-progress {
+  animation-name: dflToastProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* Fix Chrome/WebKit autofill styling */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  -webkit-text-fill-color: #173B29 !important;
+  caret-color: #173B29;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .dfl-fade-in,
+  .dfl-stagger-1,
+  .dfl-stagger-2,
+  .dfl-stagger-3,
+  .dfl-stagger-4,
+  .dfl-stagger-5,
+  .dfl-bg-zoom,
+  .dfl-toast-enter,
+  .dfl-toast-exit {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+::-webkit-scrollbar-thumb {
+  background: #4CAF50;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #238B32;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
