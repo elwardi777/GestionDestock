@@ -74,6 +74,12 @@ export const authApi = {
 export const usersApi = {
   list: (params?: object) => api.get('/users', { params }),
   geography: () => api.get('/users/geography'),
+  addCity: (city: string, quartiers: string[] = []) => api.post('/users/geography/cities', { city, quartiers }),
+  renameCity: (oldCity: string, city: string) => api.put(`/users/geography/cities/${encodeURIComponent(oldCity)}`, { city }),
+  deleteCity: (city: string) => api.delete(`/users/geography/cities/${encodeURIComponent(city)}`),
+  addQuartier: (city: string, quartier: string) => api.post(`/users/geography/cities/${encodeURIComponent(city)}/quartiers`, { quartier }),
+  renameQuartier: (city: string, oldQuartier: string, quartier: string) => api.put(`/users/geography/cities/${encodeURIComponent(city)}/quartiers/${encodeURIComponent(oldQuartier)}`, { quartier }),
+  deleteQuartier: (city: string, quartier: string) => api.delete(`/users/geography/cities/${encodeURIComponent(city)}/quartiers/${encodeURIComponent(quartier)}`),
   get: (id: string) => api.get(`/users/${id}`),
   create: (data: object) => api.post('/users', data),
   update: (id: string, data: object) => api.put(`/users/${id}`, data),

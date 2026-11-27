@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Body
 from app.database.connection import get_database
 from app.core.jwt import get_current_user, require_role
 from app.core.security import get_password_hash
@@ -72,29 +72,221 @@ def _resolve_geo_fields(
     }
 
 
+async def _get_or_seed_geography(db) -> dict[str, list[str]]:
+    """Load the persistent catalogue, migrating legacy city/quartier data once."""
+    saved = await db.geography.find_one({"_id": "morocco"})
+    if saved and isinstance(saved.get("cities"), dict):
+        return {str(city): normalize_str_list(qs) for city, qs in saved["cities"].items()}
+
+    extra: dict[str, list[str]] = {}
+    user_docs = await db.users.find(
+        {"$or": [{"cities": {"$exists": True, "$ne": []}}, {"city_quartiers": {"$exists": True}}]},
+        {"city_quartiers": 1, "cities": 1, "quartiers": 1},
+    ).to_list(length=5000)
+    for user in user_docs:
+        for city, quartiers in extract_user_city_quartiers(user).items():
+            extra[city] = [*extra.get(city, []), *quartiers]
+
+    client_docs = await db.clients.find(
+        {"city": {"$exists": True, "$ne": ""}}, {"city": 1, "quartier": 1}
+    ).to_list(length=10000)
+    for client in client_docs:
+        city = (client.get("city") or "").strip()
+        quartier = (client.get("quartier") or "").strip()
+        if city:
+            extra[city] = [*extra.get(city, []), *([quartier] if quartier else [])]
+
+    catalog = build_geography_catalog(extra)
+    await db.geography.update_one(
+        {"_id": "morocco"}, {"$set": {"cities": catalog, "updated_at": now_utc()}}, upsert=True
+    )
+    return catalog
+
+
+def _canonical_city(catalog: dict[str, list[str]], city: str) -> str | None:
+    cleaned = " ".join((city or "").strip().split()).casefold()
+    return next((name for name in catalog if name.casefold() == cleaned), None)
+
+
+async def _validate_commercial_assignment(db, geo: dict) -> dict:
+    catalog = await _get_or_seed_geography(db)
+    canonical_cities: list[str] = []
+    canonical_cq: dict[str, list[str]] = {}
+    for raw_city in geo.get("cities", []):
+        city = _canonical_city(catalog, raw_city)
+        if not city:
+            raise HTTPException(status_code=400, detail=f"Ville non autorisée : {raw_city}")
+        canonical_cities.append(city)
+        requested = geo.get("city_quartiers", {}).get(raw_city, geo.get("city_quartiers", {}).get(city, []))
+        allowed = catalog[city]
+        normalized_qs = []
+        for raw_q in requested:
+            match = next((q for q in allowed if q.casefold() == str(raw_q).strip().casefold()), None)
+            if not match:
+                raise HTTPException(status_code=400, detail=f"Quartier non autorisé pour {city} : {raw_q}")
+            normalized_qs.append(match)
+        canonical_cq[city] = normalize_str_list(normalized_qs)
+    flat = normalize_str_list([q for values in canonical_cq.values() for q in values])
+    return {"cities": canonical_cities, "city_quartiers": canonical_cq, "quartiers": flat, "quartier": ", ".join(flat)}
+
+
 @router.get("/geography")
 async def get_geography_catalog(
     current_user=Depends(require_role("administrator", "gestionnaire")),
     db=Depends(get_database),
 ):
-    extra: dict[str, list[str]] = {}
-    user_docs = await db.users.find(
-        {"$or": [{"cities": {"$exists": True, "$ne": []}}, {"city_quartiers": {"$exists": True}}]},
-        {"city_quartiers": 1, "cities": 1, "quartiers": 1},
-    ).to_list(length=200)
-    for u in user_docs:
-        for c, qs in extract_user_city_quartiers(u).items():
-            extra[c] = [*extra.get(c, []), *qs]
-    client_docs = await db.clients.find(
-        {"city": {"$exists": True, "$ne": ""}},
-        {"city": 1, "quartier": 1},
-    ).to_list(length=500)
-    for cl in client_docs:
-        c = (cl.get("city") or "").strip()
-        q = (cl.get("quartier") or "").strip()
-        if c:
-            extra[c] = [*extra.get(c, []), *([q] if q else [])]
-    return {"geography": build_geography_catalog(extra)}
+    return {"geography": await _get_or_seed_geography(db)}
+
+
+@router.post("/geography/cities")
+async def add_geography_city(
+    payload: dict = Body(...),
+    current_user=Depends(require_role("administrator")),
+    db=Depends(get_database),
+):
+    city = " ".join(str(payload.get("city", "")).strip().split())
+    if not city:
+        raise HTTPException(status_code=400, detail="Le nom de la ville est obligatoire")
+    catalog = await _get_or_seed_geography(db)
+    existing = _canonical_city(catalog, city)
+    if existing:
+        raise HTTPException(status_code=409, detail="Cette ville existe déjà")
+    catalog[city] = normalize_str_list(payload.get("quartiers", []))
+    await db.geography.update_one({"_id": "morocco"}, {"$set": {"cities": catalog, "updated_at": now_utc()}}, upsert=True)
+    await notify_update("geography")
+    return {"geography": catalog, "message": "Ville ajoutée"}
+
+
+@router.put("/geography/cities/{city_name}")
+async def rename_geography_city(
+    city_name: str,
+    payload: dict = Body(...),
+    current_user=Depends(require_role("administrator")),
+    db=Depends(get_database),
+):
+    catalog = await _get_or_seed_geography(db)
+    old_city = _canonical_city(catalog, city_name)
+    new_city = " ".join(str(payload.get("city", "")).strip().split())
+    if not old_city or not new_city:
+        raise HTTPException(status_code=404 if not old_city else 400, detail="Ville introuvable ou nom invalide")
+    duplicate = _canonical_city(catalog, new_city)
+    if duplicate and duplicate != old_city:
+        raise HTTPException(status_code=409, detail="Cette ville existe déjà")
+    if new_city != old_city:
+        catalog[new_city] = catalog.pop(old_city)
+        affected_users = await db.users.find({"$or": [{"cities": old_city}, {f"city_quartiers.{old_city}": {"$exists": True}}]}).to_list(length=10000)
+        for affected in affected_users:
+            update_fields = {}
+            cities = normalize_str_list([new_city if c == old_city else c for c in affected.get("cities", [])])
+            city_quartiers = dict(affected.get("city_quartiers") or {})
+            if old_city in city_quartiers:
+                city_quartiers[new_city] = city_quartiers.pop(old_city)
+            update_fields["cities"] = cities
+            update_fields["city_quartiers"] = city_quartiers
+            flat = normalize_str_list([q for values in city_quartiers.values() for q in values])
+            update_fields["quartiers"] = flat
+            update_fields["quartier"] = ", ".join(flat)
+            await db.users.update_one({"_id": affected["_id"]}, {"$set": update_fields})
+        await db.clients.update_many({"city": old_city}, {"$set": {"city": new_city}})
+    await db.geography.update_one({"_id": "morocco"}, {"$set": {"cities": catalog, "updated_at": now_utc()}}, upsert=True)
+    await notify_update("geography")
+    await notify_update("users")
+    return {"geography": catalog, "message": "Ville modifiée"}
+
+
+@router.delete("/geography/cities/{city_name}")
+async def delete_geography_city(
+    city_name: str,
+    current_user=Depends(require_role("administrator")),
+    db=Depends(get_database),
+):
+    catalog = await _get_or_seed_geography(db)
+    city = _canonical_city(catalog, city_name)
+    if not city:
+        raise HTTPException(status_code=404, detail="Ville introuvable")
+    assigned = await db.users.count_documents({"$or": [{"cities": city}, {f"city_quartiers.{city}": {"$exists": True}}]})
+    used_by_clients = await db.clients.count_documents({"city": city})
+    if assigned or used_by_clients:
+        raise HTTPException(status_code=409, detail="Cette ville est encore utilisée par des utilisateurs ou des clients")
+    del catalog[city]
+    await db.geography.update_one({"_id": "morocco"}, {"$set": {"cities": catalog, "updated_at": now_utc()}}, upsert=True)
+    await notify_update("geography")
+    return {"geography": catalog, "message": "Ville supprimée"}
+
+
+@router.post("/geography/cities/{city_name}/quartiers")
+async def add_geography_quartier(
+    city_name: str,
+    payload: dict = Body(...),
+    current_user=Depends(require_role("administrator")),
+    db=Depends(get_database),
+):
+    catalog = await _get_or_seed_geography(db)
+    city = _canonical_city(catalog, city_name)
+    quartier = " ".join(str(payload.get("quartier", "")).strip().split())
+    if not city or not quartier:
+        raise HTTPException(status_code=400, detail="Ville ou quartier invalide")
+    if any(q.casefold() == quartier.casefold() for q in catalog[city]):
+        raise HTTPException(status_code=409, detail="Ce quartier existe déjà dans cette ville")
+    catalog[city] = normalize_str_list([*catalog[city], quartier])
+    await db.geography.update_one({"_id": "morocco"}, {"$set": {"cities": catalog, "updated_at": now_utc()}}, upsert=True)
+    await notify_update("geography")
+    return {"geography": catalog, "message": "Quartier ajouté"}
+
+
+@router.put("/geography/cities/{city_name}/quartiers/{quartier_name}")
+async def rename_geography_quartier(
+    city_name: str,
+    quartier_name: str,
+    payload: dict = Body(...),
+    current_user=Depends(require_role("administrator")),
+    db=Depends(get_database),
+):
+    catalog = await _get_or_seed_geography(db)
+    city = _canonical_city(catalog, city_name)
+    old_q = next((q for q in catalog.get(city or "", []) if q.casefold() == quartier_name.casefold()), None)
+    new_q = " ".join(str(payload.get("quartier", "")).strip().split())
+    if not city or not old_q or not new_q:
+        raise HTTPException(status_code=404, detail="Ville ou quartier introuvable")
+    if any(q.casefold() == new_q.casefold() and q != old_q for q in catalog[city]):
+        raise HTTPException(status_code=409, detail="Ce quartier existe déjà")
+    catalog[city] = [new_q if q == old_q else q for q in catalog[city]]
+    affected_users = await db.users.find({f"city_quartiers.{city}": old_q}).to_list(length=10000)
+    for affected in affected_users:
+        city_quartiers = dict(affected.get("city_quartiers") or {})
+        city_quartiers[city] = normalize_str_list([new_q if q == old_q else q for q in city_quartiers.get(city, [])])
+        flat = normalize_str_list([q for values in city_quartiers.values() for q in values])
+        await db.users.update_one(
+            {"_id": affected["_id"]},
+            {"$set": {"city_quartiers": city_quartiers, "quartiers": flat, "quartier": ", ".join(flat)}}
+        )
+    await db.clients.update_many({"city": city, "quartier": old_q}, {"$set": {"quartier": new_q}})
+    await db.geography.update_one({"_id": "morocco"}, {"$set": {"cities": catalog, "updated_at": now_utc()}}, upsert=True)
+    await notify_update("geography")
+    await notify_update("users")
+    return {"geography": catalog, "message": "Quartier modifié"}
+
+
+@router.delete("/geography/cities/{city_name}/quartiers/{quartier_name}")
+async def delete_geography_quartier(
+    city_name: str,
+    quartier_name: str,
+    current_user=Depends(require_role("administrator")),
+    db=Depends(get_database),
+):
+    catalog = await _get_or_seed_geography(db)
+    city = _canonical_city(catalog, city_name)
+    quartier = next((q for q in catalog.get(city or "", []) if q.casefold() == quartier_name.casefold()), None)
+    if not city or not quartier:
+        raise HTTPException(status_code=404, detail="Ville ou quartier introuvable")
+    assigned = await db.users.count_documents({f"city_quartiers.{city}": quartier})
+    clients_used = await db.clients.count_documents({"city": city, "quartier": quartier})
+    if assigned or clients_used:
+        raise HTTPException(status_code=409, detail="Ce quartier est encore assigné à un commercial ou utilisé par un client")
+    catalog[city] = [q for q in catalog[city] if q != quartier]
+    await db.geography.update_one({"_id": "morocco"}, {"$set": {"cities": catalog, "updated_at": now_utc()}}, upsert=True)
+    await notify_update("geography")
+    return {"geography": catalog, "message": "Quartier supprimé"}
 
 
 @router.get("/")
@@ -154,6 +346,8 @@ async def create_user(
         request.quartier,
         request.city_quartiers,
     )
+    if request.role.value == "commercial":
+        geo = await _validate_commercial_assignment(db, geo)
 
     user_doc = {
         "full_name": request.full_name,
@@ -223,14 +417,16 @@ async def update_user(
         update_data["quartiers"] = []
         update_data["quartier"] = ""
         update_data["city_quartiers"] = {}
-    elif any(k in update_data for k in ("cities", "quartiers", "quartier", "city_quartiers")):
+    elif target_role == "commercial" or any(k in update_data for k in ("cities", "quartiers", "quartier", "city_quartiers")):
         geo = _resolve_geo_fields(
             target_role,
-            request.cities if "cities" in update_data else extract_user_cities(user),
-            request.quartiers,
-            request.quartier,
-            request.city_quartiers,
+            request.cities if request.cities is not None else extract_user_cities(user),
+            request.quartiers if request.quartiers is not None else extract_user_quartiers(user),
+            request.quartier if request.quartier is not None else user.get("quartier"),
+            request.city_quartiers if request.city_quartiers is not None else extract_user_city_quartiers(user),
         )
+        if target_role == "commercial":
+            geo = await _validate_commercial_assignment(db, geo)
         update_data["cities"] = geo["cities"]
         update_data["quartiers"] = geo["quartiers"]
         update_data["quartier"] = geo["quartier"]

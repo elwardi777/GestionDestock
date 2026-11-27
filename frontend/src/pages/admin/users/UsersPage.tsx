@@ -54,6 +54,10 @@ const UsersPage: React.FC = () => {
   const [dialog, setDialog] = useState<{ open: boolean; mode: 'create' | 'edit' | 'permissions'; user?: any }>({ open: false, mode: 'create' })
   const [form, setForm] = useState({ ...DEFAULT_FORM })
   const [roleFilter, setRoleFilter] = useState('')
+  const [geoDialogOpen, setGeoDialogOpen] = useState(false)
+  const [newCity, setNewCity] = useState('')
+  const [selectedGeoCity, setSelectedGeoCity] = useState('Casablanca')
+  const [newQuartier, setNewQuartier] = useState('')
 
   const { data: modulesData } = useQuery({
     queryKey: ['permission-modules'],
@@ -76,7 +80,8 @@ const UsersPage: React.FC = () => {
     refetchInterval: 30000,
   })
 
-  useLiveSync(['users', 'presence'], () => {
+  useLiveSync(['users', 'presence', 'geography'], () => {
+    queryClient.invalidateQueries({ queryKey: ['users-geography'] })
     queryClient.invalidateQueries({ queryKey: ['users'] })
     refetchUsers()
   })
@@ -128,6 +133,85 @@ const UsersPage: React.FC = () => {
     },
     onError: (err: any) => enqueueSnackbar(err.response?.data?.detail || 'Erreur', { variant: 'error' }),
   })
+
+  const refreshGeography = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['users-geography'] })
+  }
+
+  const handleAddCity = async () => {
+    const city = newCity.trim()
+    if (!city) return
+    try {
+      const response = await usersApi.addCity(city)
+      await refreshGeography()
+      setSelectedGeoCity(city)
+      setNewCity('')
+      enqueueSnackbar(response.data?.message || 'Ville ajoutée', { variant: 'success' })
+    } catch (err: any) {
+      enqueueSnackbar(err.response?.data?.detail || 'Impossible d’ajouter la ville', { variant: 'error' })
+    }
+  }
+
+  const handleAddQuartier = async () => {
+    const quartier = newQuartier.trim()
+    if (!selectedGeoCity || !quartier) return
+    try {
+      const response = await usersApi.addQuartier(selectedGeoCity, quartier)
+      await refreshGeography()
+      setNewQuartier('')
+      enqueueSnackbar(response.data?.message || 'Quartier ajouté', { variant: 'success' })
+    } catch (err: any) {
+      enqueueSnackbar(err.response?.data?.detail || 'Impossible d’ajouter le quartier', { variant: 'error' })
+    }
+  }
+
+  const handleRenameCity = async (city: string) => {
+    const value = window.prompt('Nouveau nom de la ville :', city)?.trim()
+    if (!value || value === city) return
+    try {
+      await usersApi.renameCity(city, value)
+      await refreshGeography()
+      if (selectedGeoCity === city) setSelectedGeoCity(value)
+      enqueueSnackbar('Ville modifiée', { variant: 'success' })
+    } catch (err: any) {
+      enqueueSnackbar(err.response?.data?.detail || 'Impossible de modifier la ville', { variant: 'error' })
+    }
+  }
+
+  const handleDeleteCity = async (city: string) => {
+    if (!window.confirm(`Supprimer la ville « ${city} » du catalogue ?`)) return
+    try {
+      await usersApi.deleteCity(city)
+      await refreshGeography()
+      if (selectedGeoCity === city) setSelectedGeoCity('')
+      enqueueSnackbar('Ville supprimée', { variant: 'success' })
+    } catch (err: any) {
+      enqueueSnackbar(err.response?.data?.detail || 'Impossible de supprimer la ville', { variant: 'error' })
+    }
+  }
+
+  const handleRenameQuartier = async (city: string, quartier: string) => {
+    const value = window.prompt('Nouveau nom du quartier :', quartier)?.trim()
+    if (!value || value === quartier) return
+    try {
+      await usersApi.renameQuartier(city, quartier, value)
+      await refreshGeography()
+      enqueueSnackbar('Quartier modifié', { variant: 'success' })
+    } catch (err: any) {
+      enqueueSnackbar(err.response?.data?.detail || 'Impossible de modifier le quartier', { variant: 'error' })
+    }
+  }
+
+  const handleDeleteQuartier = async (city: string, quartier: string) => {
+    if (!window.confirm(`Supprimer « ${quartier} » de ${city} ?`)) return
+    try {
+      await usersApi.deleteQuartier(city, quartier)
+      await refreshGeography()
+      enqueueSnackbar('Quartier supprimé', { variant: 'success' })
+    } catch (err: any) {
+      enqueueSnackbar(err.response?.data?.detail || 'Impossible de supprimer le quartier', { variant: 'error' })
+    }
+  }
 
   const handlePermChange = (module: string, action: string, value: boolean) => {
     setForm(prev => ({
@@ -245,10 +329,16 @@ const UsersPage: React.FC = () => {
           <Typography variant="h4" sx={{ fontWeight: 700, color: COLORS.textPrimary }}>Gestion des Utilisateurs</Typography>
           <Typography variant="body2" sx={{ color: COLORS.textSecondary }}>Gérez les comptes et les permissions RBAC</Typography>
         </Box>
-        <Button variant="contained" startIcon={<Plus size={16} />} onClick={openCreate}
-          sx={{ bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen } }}>
-          Créer un compte
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <Button variant="outlined" onClick={() => setGeoDialogOpen(true)}
+            sx={{ borderColor: COLORS.primaryGreen, color: COLORS.primaryGreen, whiteSpace: 'nowrap' }}>
+            Gérer villes & quartiers
+          </Button>
+          <Button variant="contained" startIcon={<Plus size={16} />} onClick={openCreate}
+            sx={{ bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen } }}>
+            Créer un compte
+          </Button>
+        </Box>
       </Box>
 
       <Card sx={{ mb: 2 }}>
@@ -267,34 +357,48 @@ const UsersPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      <TableContainer component={Paper} sx={{ borderRadius: 2, width: '100%', overflowX: 'visible', display: { xs: 'none', md: 'block' } }}>
+      <TableContainer
+        component={Paper}
+        sx={{
+          borderRadius: 2,
+          width: '100%',
+          maxWidth: '100%',
+          overflowX: 'hidden',
+          display: { xs: 'none', lg: 'block' },
+        }}
+      >
         <Table
           size="small"
           sx={{
             width: '100%',
+            minWidth: 0,
             tableLayout: 'fixed',
             '& .MuiTableCell-root': {
-              px: { md: 0.9, lg: 1.25 },
-              py: 1.25,
+              px: 0.75,
+              py: 1.1,
               verticalAlign: 'middle',
+              boxSizing: 'border-box',
+              overflow: 'hidden',
             },
             '& .MuiTableCell-head': {
               whiteSpace: 'normal',
-              lineHeight: 1.25,
-              fontSize: { md: '0.68rem', lg: '0.73rem' },
+              overflowWrap: 'anywhere',
+              lineHeight: 1.15,
+              fontSize: '0.66rem',
+              fontWeight: 700,
               py: 1.25,
             },
           }}
         >
           <colgroup>
-            <col style={{ width: '23%' }} />
-            <col style={{ width: '11%' }} />
             <col style={{ width: '18%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '16%' }} />
+            <col style={{ width: '10%' }} />
             <col style={{ width: '11%' }} />
-            <col style={{ width: '9.5%' }} />
-            <col style={{ width: '11.5%' }} />
-            <col style={{ width: '7.5%' }} />
-            <col style={{ width: '8.5%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '14%' }} />
           </colgroup>
           <TableHead>
             <TableRow>
@@ -305,7 +409,17 @@ const UsersPage: React.FC = () => {
               <TableCell align="center">Statut du compte</TableCell>
               <TableCell align="center">Statut de connexion</TableCell>
               <TableCell>Créé le</TableCell>
-              <TableCell align="center">Actions</TableCell>
+              <TableCell
+                align="center"
+                sx={{
+                  width: '14%',
+                  whiteSpace: 'normal',
+                  textAlign: 'center',
+                  backgroundColor: '#f5f7f5',
+                }}
+              >
+                Actions
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -419,27 +533,35 @@ const UsersPage: React.FC = () => {
                       {new Date(user.created_at).toLocaleDateString('fr-FR')}
                     </Typography>
                   </TableCell>
-                  <TableCell align="center">
-                    <Box sx={{ display: 'flex', gap: 0.25, justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <TableCell
+                    align="center"
+                    sx={{
+                      width: '14%',
+                      whiteSpace: 'normal',
+                      textAlign: 'center',
+                      backgroundColor: '#fff',
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', gap: 0.15, justifyContent: 'center', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
                       <Tooltip title="Modifier">
-                        <IconButton size="small" onClick={() => openEdit(user)} sx={{ color: '#0288d1', p: 0.45 }}>
+                        <IconButton size="small" onClick={() => openEdit(user)} sx={{ color: '#0288d1', p: 0.35, flexShrink: 0 }}>
                           <Pencil size={14} />
                         </IconButton>
                       </Tooltip>
                       {(user.role === 'gestionnaire' || user.role === 'livreur' || user.role === 'commercial') && (
                         <Tooltip title="Permissions">
-                          <IconButton size="small" onClick={() => openPermissions(user)} sx={{ color: COLORS.primaryGreen, p: 0.45 }}>
+                          <IconButton size="small" onClick={() => openPermissions(user)} sx={{ color: COLORS.primaryGreen, p: 0.35, flexShrink: 0 }}>
                             <Shield size={14} />
                           </IconButton>
                         </Tooltip>
                       )}
                       <Tooltip title={user.is_active ? 'Suspendre' : 'Activer'}>
-                        <IconButton size="small" onClick={() => toggleMutation.mutate(user.id)} sx={{ color: user.is_active ? '#ed6c02' : COLORS.primaryGreen, p: 0.45 }}>
+                        <IconButton size="small" onClick={() => toggleMutation.mutate(user.id)} sx={{ color: user.is_active ? '#ed6c02' : COLORS.primaryGreen, p: 0.35, flexShrink: 0 }}>
                           <Power size={14} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Supprimer">
-                        <IconButton size="small" onClick={() => { if (window.confirm('Supprimer cet utilisateur?')) deleteMutation.mutate(user.id) }} color="error" sx={{ p: 0.45 }}>
+                        <IconButton size="small" onClick={() => { if (window.confirm('Supprimer cet utilisateur?')) deleteMutation.mutate(user.id) }} color="error" sx={{ p: 0.35, flexShrink: 0 }}>
                           <Trash2 size={14} />
                         </IconButton>
                       </Tooltip>
@@ -453,7 +575,7 @@ const UsersPage: React.FC = () => {
       </TableContainer>
 
       {/* Mobile & Tablet Card View */}
-      <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5 }}>
+      <Box sx={{ display: { xs: 'flex', lg: 'none' }, flexDirection: 'column', gap: 1.5 }}>
         {(usersData?.users || []).map((user: any) => {
           const userQuartiers = parseQuartiers(user.quartiers?.length ? user.quartiers : user.quartier)
           return (
@@ -527,6 +649,66 @@ const UsersPage: React.FC = () => {
         })}
       </Box>
 
+      <Dialog open={geoDialogOpen} onClose={() => setGeoDialogOpen(false)} maxWidth="md" fullWidth>
+        <DialogTitle>Gestion des villes et quartiers</DialogTitle>
+        <DialogContent sx={{ pt: 2 }}>
+          <Typography variant="body2" sx={{ color: COLORS.textSecondary, mb: 2 }}>
+            Le catalogue est partagé par les formulaires d’affectation. Seul l’administrateur peut le modifier.
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={12} sm={8}>
+              <TextField fullWidth label="Nouvelle ville" value={newCity}
+                onChange={(e) => setNewCity(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleAddCity() } }} />
+            </Grid>
+            <Grid item xs={12} sm={4}>
+              <Button fullWidth variant="contained" startIcon={<Plus size={16} />} onClick={() => void handleAddCity()}
+                sx={{ height: 56, bgcolor: COLORS.primaryGreen }}>Ajouter la ville</Button>
+            </Grid>
+            <Grid item xs={12}>
+              <FormControl fullWidth>
+                <InputLabel>Ville à gérer</InputLabel>
+                <Select value={selectedGeoCity} label="Ville à gérer"
+                  onChange={(e) => setSelectedGeoCity(e.target.value)}>
+                  {availableCities.map(city => <MenuItem key={city} value={city}>{city}</MenuItem>)}
+                </Select>
+              </FormControl>
+            </Grid>
+            {selectedGeoCity && (
+              <>
+                <Grid item xs={12} sm={8}>
+                  <TextField fullWidth label={`Nouveau quartier — ${selectedGeoCity}`} value={newQuartier}
+                    onChange={(e) => setNewQuartier(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleAddQuartier() } }} />
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  <Button fullWidth variant="contained" startIcon={<Plus size={16} />} onClick={() => void handleAddQuartier()}
+                    sx={{ height: 56, bgcolor: COLORS.primaryGreen }}>Ajouter quartier</Button>
+                </Grid>
+                <Grid item xs={12}>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>Quartiers enregistrés ({(geographyCatalog[selectedGeoCity] || []).length})</Typography>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                    {(geographyCatalog[selectedGeoCity] || []).map(quartier => (
+                      <Chip key={quartier} label={quartier} variant="outlined"
+                        onDelete={() => void handleDeleteQuartier(selectedGeoCity, quartier)}
+                        deleteIcon={<Trash2 size={14} />}
+                        onClick={() => handleRenameQuartier(selectedGeoCity, quartier)} />
+                    ))}
+                  </Box>
+                </Grid>
+                <Grid item xs={12}>
+                  <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
+                    <Button onClick={() => handleRenameCity(selectedGeoCity)}>Renommer la ville</Button>
+                    <Button color="error" onClick={() => void handleDeleteCity(selectedGeoCity)}>Supprimer la ville</Button>
+                  </Box>
+                </Grid>
+              </>
+            )}
+          </Grid>
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setGeoDialogOpen(false)}>Fermer</Button>
+        </DialogActions>
+      </Dialog>
+
       <Dialog open={dialog.open && dialog.mode !== 'permissions'} onClose={() => setDialog({ open: false, mode: 'create' })} maxWidth="sm" fullWidth>
         <DialogTitle>{dialog.mode === 'edit' ? 'Modifier le compte' : 'Créer un compte'}</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
@@ -557,7 +739,6 @@ const UsersPage: React.FC = () => {
                 <Grid item xs={12}>
                   <Autocomplete
                     multiple
-                    freeSolo
                     options={availableCities}
                     value={form.cities}
                     onChange={(_, newValue) => {
@@ -583,8 +764,8 @@ const UsersPage: React.FC = () => {
                       <TextField
                         {...params}
                         label="Étape 1 — Ville(s) assignée(s)"
-                        placeholder="Sélectionnez ou tapez une ville (ex: Casablanca, Rabat)"
-                        helperText="Sélectionnez une ou plusieurs villes du Maroc"
+                        placeholder="Sélectionnez une ville du catalogue"
+                        helperText="Pour ajouter une nouvelle ville, utilisez « Gérer villes & quartiers »"
                       />
                     )}
                   />
@@ -599,7 +780,6 @@ const UsersPage: React.FC = () => {
                     <Grid item xs={12} key={city}>
                       <Autocomplete
                         multiple
-                        freeSolo
                         options={cityOptions}
                         value={form.city_quartiers[city] || []}
                         onChange={(_, newValue) => {
@@ -622,7 +802,7 @@ const UsersPage: React.FC = () => {
                             {...params}
                             label={`Étape 2 — Quartiers (${city})`}
                             placeholder={`Sélectionnez les quartiers de ${city}`}
-                            helperText={`Ajoutez ou retirez les quartiers autorisés pour ${city}`}
+                            helperText={`Sélectionnez uniquement les quartiers enregistrés pour ${city}`}
                           />
                         )}
                       />
@@ -634,7 +814,6 @@ const UsersPage: React.FC = () => {
                   <Grid item xs={12}>
                     <Autocomplete
                       multiple
-                      freeSolo
                       options={quartierOptions}
                       value={form.quartiers}
                       onChange={(_, newValue) =>
@@ -652,8 +831,8 @@ const UsersPage: React.FC = () => {
                         <TextField
                           {...params}
                           label="Quartier(s) assigné(s)"
-                          placeholder="Tapez un quartier puis Entrée (ex: Maarif, Derb Sultan)"
-                          helperText="Sélectionnez d'abord une ville ci-dessus ou assignez directement des quartiers"
+                          placeholder="Sélectionnez un quartier enregistré"
+                          helperText="Les nouveaux quartiers doivent d’abord être ajoutés au catalogue"
                         />
                       )}
                     />

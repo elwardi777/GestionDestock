@@ -5,7 +5,7 @@ import {
   ListItemText, Divider, Avatar, IconButton, Tooltip
 } from '@mui/material'
 import {
-  LayoutDashboard, Users, Package, Warehouse, ShoppingCart,
+  LayoutDashboard, Users, Warehouse, ShoppingCart,
   Truck, Tag, BarChart2, FileText, Settings, LogOut, Store, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -44,7 +44,6 @@ const NAV_SECTIONS: NavSection[] = [
         permission: 'clients',
         roles: ['administrator', 'admin', 'commercial'],
       },
-      { label: 'Catalogue produits', path: '/admin/products', icon: <Package size={18} />, permission: 'products' },
       { label: 'Gestion du stock', path: '/admin/stock', icon: <Warehouse size={18} />, permission: 'stock' },
       { label: 'Commandes', path: '/admin/orders', icon: <ShoppingCart size={18} />, permission: 'orders' },
       { label: 'Livraisons', path: '/admin/deliveries', icon: <Truck size={18} />, permission: 'deliveries' },

@@ -39,20 +39,18 @@ const ClientsPage: React.FC = () => {
 
     const [search, setSearch] = useState('')
     const [activityFilter, setActivityFilter] = useState('')
-    const [quartierFilter, setQuartierFilter] = useState('')
     const [commercialFilter, setCommercialFilter] = useState('')
     const [createOpen, setCreateOpen] = useState(false)
     const [clientForm, setClientForm] = useState({ ...DEFAULT_CLIENT_FORM, quartier: '' })
     const [selectedClientId, setSelectedClientId] = useState<string | null>(null)
 
     const { data: clientsData, isLoading, refetch } = useQuery({
-        queryKey: ['clients', search, activityFilter, quartierFilter, commercialFilter],
+        queryKey: ['clients', search, activityFilter, commercialFilter],
         queryFn: () =>
             clientsApi
                 .list({
                     search: search || undefined,
                     activity_type: activityFilter || undefined,
-                    quartier: quartierFilter.trim() || undefined,
                     commercial_id: commercialFilter || undefined,
                 })
                 .then((r) => r.data),
@@ -223,7 +221,7 @@ const ClientsPage: React.FC = () => {
                     disabled={hasNoAssignedQuartier}
                     sx={{ bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen } }}
                 >
-                    + Ajouter un client
+                    Ajouter un client
                 </Button>
             </Box>
 
@@ -250,32 +248,6 @@ const ClientsPage: React.FC = () => {
                             }}
                             sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 240 }, flex: { sm: 1 } }}
                         />
-                        {isCommercial ? (
-                            <FormControl size="small" sx={{ width: { xs: '100%', sm: 180 } }}>
-                                <InputLabel>Quartier</InputLabel>
-                                <Select
-                                    value={quartierFilter}
-                                    onChange={(e) => setQuartierFilter(e.target.value)}
-                                    label="Quartier"
-                                >
-                                    <MenuItem value="">Tous mes quartiers</MenuItem>
-                                    {assignedQuartiers.map((q) => (
-                                        <MenuItem key={q} value={q}>
-                                            {q}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                            </FormControl>
-                        ) : (
-                            <TextField
-                                size="small"
-                                label="Filtrer par quartier"
-                                placeholder="Ex: Maarif..."
-                                value={quartierFilter}
-                                onChange={(e) => setQuartierFilter(e.target.value)}
-                                sx={{ width: { xs: '100%', sm: 180 } }}
-                            />
-                        )}
                         {!isOwnOnlyCommercial && commercials.length > 0 && (
                             <FormControl size="small" sx={{ width: { xs: '100%', sm: 220 } }}>
                                 <InputLabel>Commercial</InputLabel>
@@ -412,7 +384,7 @@ const ClientsPage: React.FC = () => {
                         {clients.length === 0 && !isLoading && (
                             <TableRow>
                                 <TableCell colSpan={isOwnOnlyCommercial ? 7 : 8} align="center" sx={{ py: 5, color: COLORS.textSecondary }}>
-                                    Aucun client enregistré. Cliquez sur « + Ajouter un client » pour commencer.
+                                    Aucun client enregistré. Cliquez sur « Ajouter un client » pour commencer.
                                 </TableCell>
                             </TableRow>
                         )}

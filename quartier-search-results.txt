@@ -1,0 +1,400 @@
+﻿FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\clients\ClientNeedsDialog.tsx
+LIGNE: 376
+CODE: {client.quartier ? ` • ${client.quartier}` : ''}
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\clients\ClientNeedsDialog.tsx
+LIGNE: 377
+CODE: {client.city ? ` (${client.city})` : ''}
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\clients\ClientNeedsDialog.tsx
+LIGNE: 390
+CODE: {(client.address || client.quartier) && (
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\clients\ClientNeedsDialog.tsx
+LIGNE: 393
+CODE: <span>{client.address || client.quartier}</span>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\orders\CreateOrderDialog.tsx
+LIGNE: 25
+CODE: const CITIES = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Fès', 'Agadir']
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\orders\CreateOrderDialog.tsx
+LIGNE: 38
+CODE: const [deliveryCity, setDeliveryCity] = useState('Casablanca')
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\orders\CreateOrderDialog.tsx
+LIGNE: 94
+CODE: delivery_city: deliveryCity,
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\orders\CreateOrderDialog.tsx
+LIGNE: 119
+CODE: <InputLabel>Ville</InputLabel>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\orders\CreateOrderDialog.tsx
+LIGNE: 120
+CODE: <Select value={deliveryCity} onChange={(e) => setDeliveryCity(e.target.value)} label="Ville">
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\orders\CreateOrderDialog.tsx
+LIGNE: 121
+CODE: {CITIES.map((c) => (
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\orders\OrderDetailModal.tsx
+LIGNE: 116
+CODE: <div style="margin-top:6px;">${order.delivery_address}, ${order.delivery_city}</div>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\components\orders\OrderDetailModal.tsx
+LIGNE: 243
+CODE: <MapPin size={14} color="#78847C" /> {order.delivery_address}, <strong>{order.delivery_city}</strong>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\AdminLayout\AdminSidebar.tsx
+LIGNE: 137
+CODE: opacity: logoHovered ? 0 : 1,
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\AdminLayout\AdminSidebar.tsx
+LIGNE: 138
+CODE: transition: 'opacity 0.2s ease, transform 0.2s ease',
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\AdminLayout\AdminSidebar.tsx
+LIGNE: 152
+CODE: opacity: logoHovered ? 1 : 0,
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\AdminLayout\AdminSidebar.tsx
+LIGNE: 153
+CODE: transition: 'opacity 0.2s ease, transform 0.2s ease',
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 24
+CODE: const CITIES = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Fès', 'Agadir']
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 35
+CODE: const [deliveryCity, setDeliveryCity] = useState(() => localStorage.getItem('dfl_city') || 'Casablanca')
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 36
+CODE: const [cityDialogOpen, setCityDialogOpen] = useState(false)
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 141
+CODE: <button type="button" className="delivery-button" onClick={() => setCityDialogOpen(true)}>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 146
+CODE: {deliveryCity} <ChevronDown size={12} />
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 313
+CODE: <Dialog open={cityDialogOpen} onClose={() => setCityDialogOpen(false)} maxWidth="xs" fullWidth>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 314
+CODE: <DialogTitle>Choisir votre ville de livraison</DialogTitle>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 317
+CODE: <InputLabel>Ville</InputLabel>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 319
+CODE: value={deliveryCity}
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 320
+CODE: label="Ville"
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 322
+CODE: setDeliveryCity(e.target.value)
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 323
+CODE: localStorage.setItem('dfl_city', e.target.value)
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 326
+CODE: {CITIES.map((c) => (
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\layouts\ClientLayout\ClientHeader.tsx
+LIGNE: 333
+CODE: <Button variant="contained" onClick={() => setCityDialogOpen(false)} sx={{ bgcolor: COLORS.primaryGreen }}>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 31
+CODE: city: '',
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 32
+CODE: quartier: '',
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 42
+CODE: const [quartierFilter, setQuartierFilter] = useState('')
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 45
+CODE: const [clientForm, setClientForm] = useState({ ...DEFAULT_CLIENT_FORM, quartier: '' })
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 49
+CODE: queryKey: ['clients', search, activityFilter, quartierFilter, commercialFilter],
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 55
+CODE: quartier: quartierFilter.trim() || undefined,
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 63
+CODE: const commercials: Array<{ id: string; full_name: string; quartiers?: string[]; quartier?: string }> =
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 66
+CODE: const assignedCities: string[] = useMemo(() => {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 67
+CODE: if (Array.isArray(clientsData?.assigned_cities)) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 68
+CODE: return clientsData.assigned_cities
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 70
+CODE: if (Array.isArray(user?.cities)) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 71
+CODE: return user.cities
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 74
+CODE: }, [clientsData?.assigned_cities, user?.cities])
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 76
+CODE: const assignedCityQuartiers: Record<string, string[]> = useMemo(() => {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 77
+CODE: if (clientsData?.assigned_city_quartiers && typeof clientsData.assigned_city_quartiers === 'object') {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 78
+CODE: return clientsData.assigned_city_quartiers
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 80
+CODE: if (user?.city_quartiers && typeof user.city_quartiers === 'object') {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 81
+CODE: return user.city_quartiers
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 84
+CODE: }, [clientsData?.assigned_city_quartiers, user?.city_quartiers])
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 86
+CODE: const assignedQuartiers: string[] = useMemo(() => {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 88
+CODE: if (Array.isArray(clientsData?.assigned_quartiers)) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 89
+CODE: return clientsData.assigned_quartiers
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 91
+CODE: if (Array.isArray(user?.quartiers)) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 92
+CODE: return user.quartiers
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 95
+CODE: }, [isCommercial, clientsData?.assigned_quartiers, user?.quartiers])
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 104
+CODE: const hasNoAssignedQuartier = isCommercial && !isLoading && assignedQuartiers.length === 0
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 106
+CODE: const commercialQuartiersForSelectedCity: string[] = useMemo(() => {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 108
+CODE: if (clientForm.city && Array.isArray(assignedCityQuartiers[clientForm.city]) && assignedCityQuartiers[clientForm.city].length > 0) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 109
+CODE: return assignedCityQuartiers[clientForm.city]
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 111
+CODE: return assignedQuartiers
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 112
+CODE: }, [isCommercial, clientForm.city, assignedCityQuartiers, assignedQuartiers])
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 114
+CODE: const availableQuartiersForCreate: string[] = useMemo(() => {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 116
+CODE: return commercialQuartiersForSelectedCity
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 118
+CODE: if (clientForm.city && Array.isArray(geographyCatalog[clientForm.city])) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 119
+CODE: return geographyCatalog[clientForm.city]
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 122
+CODE: const fromApi = Array.isArray(clientsData?.quartiers) ? clientsData.quartiers : []
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 124
+CODE: }, [clientsData?.quartiers, geographyCatalog, clientForm.city, isCommercial, commercialQuartiersForSelectedCity])
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 126
+CODE: const defaultCity = assignedCities.length === 1 ? assignedCities[0] : ''
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 127
+CODE: const defaultQuartier = isCommercial
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 128
+CODE: ? (commercialQuartiersForSelectedCity.length === 1 ? commercialQuartiersForSelectedCity[0] : '')
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 134
+CODE: let nextCity = prev.city
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 135
+CODE: if (assignedCities.length === 1) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 136
+CODE: nextCity = assignedCities[0]
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 137
+CODE: } else if (nextCity && assignedCities.length > 0 && !assignedCities.includes(nextCity)) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 138
+CODE: nextCity = ''
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 140
+CODE: const allowedQ = nextCity && assignedCityQuartiers[nextCity]?.length
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 141
+CODE: ? assignedCityQuartiers[nextCity]
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 142
+CODE: : assignedQuartiers
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 143
+CODE: let nextQuartier = prev.quartier
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 145
+CODE: nextQuartier = allowedQ[0]
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 146
+CODE: } else if (nextQuartier && !allowedQ.includes(nextQuartier)) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 147
+CODE: nextQuartier = ''
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 149
+CODE: if (nextCity === prev.city && nextQuartier === prev.quartier) return prev
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 150
+CODE: return { ...prev, city: nextCity, quartier: nextQuartier }
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 153
+CODE: }, [isCommercial, assignedCities, assignedCityQuartiers, assignedQuartiers])
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 168
+CODE: setClientForm({ ...DEFAULT_CLIENT_FORM, city: defaultCity, quartier: defaultQuartier })
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 177
+CODE: setClientForm({ ...DEFAULT_CLIENT_FORM, quartier: defaultQuartier })
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 190
+CODE: if (hasNoAssignedQuartier) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 191
+CODE: enqueueSnackbar('Aucun quartier ne vous est attribué. Contactez votre administrateur.', { variant: 'warning' })
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 194
+CODE: const selectedQuartier = (clientForm.quartier || defaultQuartier).trim()
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 195
+CODE: if (isCommercial && !selectedQuartier) {
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 196
+CODE: enqueueSnackbar('Veuillez sélectionner un quartier', { variant: 'warning' })
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 201
+CODE: quartier: selectedQuartier,
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 223
+CODE: disabled={hasNoAssignedQuartier}
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 230
+CODE: {hasNoAssignedQuartier && (
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 232
+CODE: Aucun quartier ne vous est attribué. Contactez votre administrateur.
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 255
+CODE: <InputLabel>Quartier</InputLabel>
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 257
+CODE: value={quartierFilter}
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 258
+CODE: onChange={(e) => setQuartierFilter(e.target.value)}
+----------------------------------------
+FICHIER: C:\Users\Asus ExpertBook\Desktop\GestionDestock-main\frontend\src\pages\admin\clients\ClientsPage.tsx
+LIGNE: 259
+CODE: label="Quartier"
+----------------------------------------
