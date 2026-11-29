@@ -1,17 +1,40 @@
 import React, { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
-  Drawer, Box, Typography, List, ListItemButton, ListItemIcon,
-  ListItemText, Divider, Avatar, IconButton, Tooltip
+  Drawer,
+  Box,
+  Typography,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Divider,
+  Avatar,
+  IconButton,
+  Tooltip,
 } from '@mui/material'
 import {
-  LayoutDashboard, Users, Warehouse, ShoppingCart,
-  Truck, Tag, BarChart2, FileText, Settings, LogOut, Store, PanelLeftClose, PanelLeftOpen
+  LayoutDashboard,
+  Users,
+  Store,
+  Apple,
+  FolderTree,
+  ShoppingCart,
+  Truck,
+  Warehouse,
+  Tag,
+  TrendingUp,
+  FileBarChart2,
+  Settings,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 
-const SIDEBAR_BG = '#164B32'
-const ACTIVE_GREEN = '#218C38'
+const SIDEBAR_BG = 'linear-gradient(180deg, #064E35 0%, #053E2A 100%)'
+const SIDEBAR_SOLID = '#064E35'
+const ACTIVE_BG = 'linear-gradient(90deg, #15803D 0%, #22C55E 100%)'
 
 interface NavItem {
   label: string
@@ -34,9 +57,8 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    section: 'GESTION',
+    section: 'COMMERCE & OPÉRATIONS',
     items: [
-      { label: 'Utilisateurs', path: '/admin/users', icon: <Users size={18} />, permission: 'users' },
       {
         label: 'Clients & Besoins',
         path: '/admin/clients',
@@ -44,22 +66,25 @@ const NAV_SECTIONS: NavSection[] = [
         permission: 'clients',
         roles: ['administrator', 'admin', 'commercial'],
       },
-      { label: 'Gestion du stock', path: '/admin/stock', icon: <Warehouse size={18} />, permission: 'stock' },
+      { label: 'Utilisateurs & Rôles', path: '/admin/users', icon: <Users size={18} />, permission: 'users' },
+      { label: 'Produits', path: '/admin/products', icon: <Apple size={18} />, permission: 'products' },
+      { label: 'Catégories', path: '/admin/products?tab=categories', icon: <FolderTree size={18} />, permission: 'products' },
       { label: 'Commandes', path: '/admin/orders', icon: <ShoppingCart size={18} />, permission: 'orders' },
       { label: 'Livraisons', path: '/admin/deliveries', icon: <Truck size={18} />, permission: 'deliveries' },
-      { label: 'Promotions & Packs', path: '/admin/promotions', icon: <Tag size={18} />, permission: 'promotions' },
+      { label: 'Stocks', path: '/admin/stock', icon: <Warehouse size={18} />, permission: 'stock' },
+      { label: 'Promotions', path: '/admin/promotions', icon: <Tag size={18} />, permission: 'promotions' },
     ],
   },
   {
-    section: 'FINANCE',
+    section: 'FINANCE & ANALYSE',
     items: [
-      { label: 'Finances & Rapports', path: '/admin/finance', icon: <BarChart2 size={18} />, permission: 'finance' },
+      { label: 'Finance', path: '/admin/finance', icon: <TrendingUp size={18} />, permission: 'finance' },
+      { label: 'Rapports', path: '/admin/audit', icon: <FileBarChart2 size={18} />, permission: 'audit' },
     ],
   },
   {
-    section: 'SYSTÈME',
+    section: 'ADMINISTRATION',
     items: [
-      { label: "Journal d'activité", path: '/admin/audit', icon: <FileText size={18} />, permission: 'audit' },
       { label: 'Paramètres', path: '/admin/settings', icon: <Settings size={18} />, permission: 'settings' },
     ],
   },
@@ -81,6 +106,12 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
 
   const isActive = (path: string) => {
     if (path === '/admin') return location.pathname === '/admin'
+    if (path === '/admin/products?tab=categories') {
+      return location.pathname.startsWith('/admin/products') && location.search.includes('tab=categories')
+    }
+    if (path === '/admin/products') {
+      return location.pathname.startsWith('/admin/products') && !location.search.includes('tab=categories')
+    }
     return location.pathname.startsWith(path)
   }
 
@@ -93,206 +124,256 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
   }
 
   const content = (
-    <Box sx={{
-      width,
-      height: '100%',
-      minHeight: '100dvh',
-      bgcolor: SIDEBAR_BG,
-      display: 'flex',
-      flexDirection: 'column',
-      color: 'white',
-      m: 0,
-      p: 0,
-      overflow: 'hidden',
-      transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-    }}>
-      {/* Logo Section */}
+    <Box
+      sx={{
+        width,
+        height: '100%',
+        minHeight: '100dvh',
+        background: SIDEBAR_BG,
+        display: 'flex',
+        flexDirection: 'column',
+        color: 'white',
+        position: 'relative',
+        overflow: 'hidden',
+        transition: 'width 0.28s cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
+    >
+      {/* Subtle botanical watermark */}
+      <Box
+        aria-hidden="true"
+        sx={{
+          position: 'absolute',
+          bottom: 70,
+          right: -28,
+          width: 140,
+          height: 140,
+          opacity: 0.045,
+          pointerEvents: 'none',
+          color: '#22C55E',
+        }}
+      >
+        <svg viewBox="0 0 120 120" fill="currentColor" width="100%" height="100%">
+          <path d="M98 18C58 18 28 45 24 85c18-16 38-26 60-29-18 11-34 25-44 43 28-4 58-24 62-66 1-5-1-15-4-15z" />
+        </svg>
+      </Box>
+
+      {/* Brand Header */}
       <Box
         sx={{
-          bgcolor: SIDEBAR_BG,
-          p: collapsed ? 2 : 2.5,
+          px: collapsed ? 1.5 : 2.25,
+          py: 2,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: collapsed ? 'center' : 'flex-start',
-          gap: collapsed ? 0 : 1.5,
-          position: 'relative',
-          minHeight: collapsed ? 80 : 72,
+          justifyContent: collapsed ? 'center' : 'space-between',
+          gap: 1.25,
+          minHeight: 74,
           flexShrink: 0,
+          position: 'relative',
         }}
         onMouseEnter={() => collapsed && setLogoHovered(true)}
         onMouseLeave={() => setLogoHovered(false)}
       >
         {collapsed ? (
-          // Collapsed: Logo with hover interaction - optimized for dark background
           <>
             <Box
               component="img"
               src="/logo.png"
               alt="DFL Fresh"
               sx={{
-                height: 52,
+                height: 44,
                 width: 'auto',
                 objectFit: 'contain',
                 opacity: logoHovered ? 0 : 1,
                 transition: 'opacity 0.2s ease, transform 0.2s ease',
-                position: 'absolute',
-                left: '50%',
-                top: '50%',
-                transform: logoHovered ? 'translate(-50%, -50%) scale(0.95)' : 'translate(-50%, -50%) scale(1)',
               }}
             />
             <IconButton
               onClick={onToggleCollapse}
+              aria-label="Déplier le menu"
               sx={{
                 position: 'absolute',
                 left: '50%',
                 top: '50%',
                 transform: 'translate(-50%, -50%)',
                 opacity: logoHovered ? 1 : 0,
-                transition: 'opacity 0.2s ease, transform 0.2s ease',
-                bgcolor: 'rgba(255,255,255,0.1)',
+                transition: 'opacity 0.2s ease',
+                bgcolor: 'rgba(255,255,255,0.12)',
                 color: 'white',
-                '&:hover': {
-                  bgcolor: 'rgba(255,255,255,0.2)',
-                  transform: 'translate(-50%, -50%) scale(1.1)',
-                },
+                '&:hover': { bgcolor: 'rgba(34, 197, 94, 0.28)' },
               }}
             >
-              <PanelLeftOpen size={24} />
+              <PanelLeftOpen size={20} />
             </IconButton>
           </>
         ) : (
-          // Expanded: Centered logo without any frame + subtle hover effect + collapse button
           <>
             <Box
-              component="img"
-              src="/logo.png"
-              alt="DFL Fresh"
-              className="dfl-fade-in"
               onClick={() => {
                 navigate('/admin')
                 onClose()
               }}
               sx={{
-                height: 50,
-                width: 'auto',
-                objectFit: 'contain',
-                flex: 1,
-                maxWidth: 180,
-                mx: 'auto',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.25,
                 cursor: 'pointer',
-                filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18))',
-                transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease',
-                '&:hover': {
-                  transform: 'rotate(-180deg) scale(1.04)',
-                  filter: 'drop-shadow(0 4px 12px rgba(76, 175, 80, 0.42))',
-                },
-                '&:active': {
-                  transform: 'rotate(-180deg) scale(0.97)',
-                },
-              }}
-            />
-            <IconButton
-              onClick={onToggleCollapse}
-              sx={{
-                color: 'rgba(255,255,255,0.7)',
-                '&:hover': {
-                  color: 'white',
-                  bgcolor: 'rgba(255,255,255,0.1)',
-                },
-                transition: 'all 0.2s',
+                minWidth: 0,
               }}
             >
-              <PanelLeftClose size={20} />
-            </IconButton>
+              <Box
+                component="img"
+                src="/logo.png"
+                alt="DFL Fresh"
+                sx={{
+                  height: 40,
+                  width: 'auto',
+                  objectFit: 'contain',
+                  filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.2))',
+                  transition: 'transform 0.3s ease',
+                  '&:hover': { transform: 'scale(1.05)' },
+                }}
+              />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography
+                  variant="subtitle1"
+                  sx={{
+                    fontWeight: 800,
+                    color: '#FFFFFF',
+                    lineHeight: 1.15,
+                    letterSpacing: '-0.02em',
+                  }}
+                  noWrap
+                >
+                  DFL Fresh
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: '#86EFAC',
+                    fontSize: '0.68rem',
+                    fontWeight: 600,
+                    letterSpacing: '0.04em',
+                    textTransform: 'uppercase',
+                  }}
+                  noWrap
+                >
+                  Admin Suite
+                </Typography>
+              </Box>
+            </Box>
+            <Tooltip title="Réduire le menu" placement="right">
+              <IconButton
+                onClick={onToggleCollapse}
+                size="small"
+                aria-label="Réduire le menu"
+                sx={{
+                  color: 'rgba(255,255,255,0.68)',
+                  bgcolor: 'rgba(255,255,255,0.06)',
+                  '&:hover': {
+                    color: 'white',
+                    bgcolor: 'rgba(255,255,255,0.14)',
+                  },
+                }}
+              >
+                <PanelLeftClose size={18} />
+              </IconButton>
+            </Tooltip>
           </>
         )}
       </Box>
 
       <Divider sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
 
+      {/* Navigation Links */}
       <Box
         sx={{
           flexGrow: 1,
           overflowY: 'auto',
           overflowX: 'hidden',
-          py: 1,
-          bgcolor: SIDEBAR_BG,
+          py: 1.5,
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
-          scrollbarGutter: 'auto',
-          '&::-webkit-scrollbar': {
-            display: 'none',
-            width: 0,
-            height: 0,
-          },
-          '&::-webkit-scrollbar-track': {
-            display: 'none',
-            background: 'transparent',
-          },
-          '&::-webkit-scrollbar-thumb': {
-            display: 'none',
-          },
+          '&::-webkit-scrollbar': { display: 'none' },
         }}
       >
         {NAV_SECTIONS.map((section) => {
           const visibleItems = section.items.filter(canSee)
           if (visibleItems.length === 0) return null
           return (
-            <Box key={section.section} sx={{ mb: 1 }}>
+            <Box key={section.section} sx={{ mb: 1.5 }}>
               {!collapsed && (
-                <Typography variant="caption" sx={{
-                  color: 'rgba(255,255,255,0.4)',
-                  fontSize: '0.65rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  px: 3, py: 1,
-                  display: 'block',
-                }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: 'rgba(255,255,255,0.45)',
+                    fontSize: '0.66rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.09em',
+                    px: 2.5,
+                    py: 0.75,
+                    display: 'block',
+                  }}
+                >
                   {section.section}
                 </Typography>
               )}
               <List dense disablePadding>
-                {visibleItems.map((item) => (
-                  <Tooltip
-                    key={item.path}
-                    title={collapsed ? item.label : ''}
-                    placement="right"
-                    arrow
-                    disableHoverListener={!collapsed}
-                  >
-                    <ListItemButton
-                      onClick={() => {
-                        navigate(item.path)
-                        onClose()
-                      }}
-                      sx={{
-                        mx: collapsed ? 1 : 1.5,
-                        mb: 0.5,
-                        borderRadius: 2,
-                        color: isActive(item.path) ? 'white' : 'rgba(255,255,255,0.7)',
-                        bgcolor: isActive(item.path) ? ACTIVE_GREEN : 'transparent',
-                        justifyContent: collapsed ? 'center' : 'flex-start',
-                        px: collapsed ? 2 : 3,
-                        '&:hover': {
-                          bgcolor: isActive(item.path) ? ACTIVE_GREEN : 'rgba(255,255,255,0.08)',
-                          color: 'white',
-                        },
-                        transition: 'all 0.2s',
-                      }}
+                {visibleItems.map((item) => {
+                  const active = isActive(item.path)
+                  return (
+                    <Tooltip
+                      key={item.path}
+                      title={collapsed ? item.label : ''}
+                      placement="right"
+                      arrow
+                      disableHoverListener={!collapsed}
                     >
-                      <ListItemIcon sx={{ color: 'inherit', minWidth: collapsed ? 'auto' : 36, mr: collapsed ? 0 : 0 }}>
-                        {item.icon}
-                      </ListItemIcon>
-                      {!collapsed && (
-                        <ListItemText
-                          primary={item.label}
-                          primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: isActive(item.path) ? 600 : 400 }}
-                        />
-                      )}
-                    </ListItemButton>
-                  </Tooltip>
-                ))}
+                      <ListItemButton
+                        onClick={() => {
+                          navigate(item.path)
+                          onClose()
+                        }}
+                        sx={{
+                          mx: collapsed ? 1 : 1.5,
+                          mb: 0.4,
+                          py: 0.9,
+                          borderRadius: '10px',
+                          color: active ? '#FFFFFF' : 'rgba(255,255,255,0.75)',
+                          background: active ? ACTIVE_BG : 'transparent',
+                          boxShadow: active ? '0 4px 12px rgba(34, 197, 94, 0.28)' : 'none',
+                          justifyContent: collapsed ? 'center' : 'flex-start',
+                          px: collapsed ? 1.5 : 2,
+                          transition: 'all 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+                          '&:hover': {
+                            background: active ? ACTIVE_BG : 'rgba(255,255,255,0.09)',
+                            color: '#FFFFFF',
+                            transform: collapsed ? 'none' : 'translateX(2px)',
+                          },
+                        }}
+                      >
+                        <ListItemIcon
+                          sx={{
+                            color: active ? '#FFFFFF' : 'rgba(255,255,255,0.78)',
+                            minWidth: collapsed ? 'auto' : 34,
+                            mr: 0,
+                          }}
+                        >
+                          {item.icon}
+                        </ListItemIcon>
+                        {!collapsed && (
+                          <ListItemText
+                            primary={item.label}
+                            primaryTypographyProps={{
+                              fontSize: '0.865rem',
+                              fontWeight: active ? 600 : 500,
+                              noWrap: true,
+                            }}
+                          />
+                        )}
+                      </ListItemButton>
+                    </Tooltip>
+                  )
+                })}
               </List>
             </Box>
           )
@@ -301,47 +382,82 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
 
       <Divider sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
 
-      <Box sx={{ p: 2, bgcolor: SIDEBAR_BG, flexShrink: 0 }}>
+      {/* User & Logout Footer */}
+      <Box sx={{ p: 1.75, flexShrink: 0, bgcolor: 'rgba(0,0,0,0.12)' }}>
         {!collapsed ? (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
-            <Avatar sx={{ bgcolor: ACTIVE_GREEN, width: 36, height: 36, fontSize: '0.875rem' }}>
-              {user?.full_name.charAt(0).toUpperCase()}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1.25, px: 0.5 }}>
+            <Avatar
+              sx={{
+                bgcolor: '#22C55E',
+                color: '#064E35',
+                fontWeight: 800,
+                width: 36,
+                height: 36,
+                fontSize: '0.875rem',
+                border: '2px solid rgba(255,255,255,0.2)',
+              }}
+            >
+              {user?.full_name?.charAt(0).toUpperCase() || 'A'}
             </Avatar>
-            <Box sx={{ overflow: 'hidden' }}>
-              <Typography variant="body2" sx={{ color: 'white', fontWeight: 600, lineHeight: 1.2 }} noWrap>
+            <Box sx={{ overflow: 'hidden', minWidth: 0 }}>
+              <Typography variant="body2" sx={{ color: 'white', fontWeight: 600, lineHeight: 1.25 }} noWrap>
                 {user?.full_name}
               </Typography>
-              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.7rem' }}>
+              <Typography
+                variant="caption"
+                sx={{ color: '#86EFAC', fontSize: '0.7rem', textTransform: 'capitalize' }}
+                noWrap
+              >
                 {user?.role}
               </Typography>
             </Box>
           </Box>
         ) : (
-          <Tooltip title={`${user?.full_name} - ${user?.role}`} placement="right" arrow>
-            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1.5 }}>
-              <Avatar sx={{ bgcolor: ACTIVE_GREEN, width: 36, height: 36, fontSize: '0.875rem' }}>
-                {user?.full_name.charAt(0).toUpperCase()}
+          <Tooltip title={`${user?.full_name} (${user?.role})`} placement="right" arrow>
+            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1.25 }}>
+              <Avatar
+                sx={{
+                  bgcolor: '#22C55E',
+                  color: '#064E35',
+                  fontWeight: 800,
+                  width: 36,
+                  height: 36,
+                  fontSize: '0.875rem',
+                }}
+              >
+                {user?.full_name?.charAt(0).toUpperCase() || 'A'}
               </Avatar>
             </Box>
           </Tooltip>
         )}
-        <ListItemButton
-          onClick={logout}
-          sx={{
-            borderRadius: 2,
-            color: 'rgba(255,255,255,0.7)',
-            justifyContent: collapsed ? 'center' : 'flex-start',
-            px: collapsed ? 2 : 3,
-            '&:hover': { bgcolor: 'rgba(255,255,255,0.08)', color: '#ff6b6b' },
-          }}
-        >
-          <ListItemIcon sx={{ color: 'inherit', minWidth: collapsed ? 'auto' : 36, mr: collapsed ? 0 : 0 }}>
-            <LogOut size={16} />
-          </ListItemIcon>
-          {!collapsed && (
-            <ListItemText primary="Déconnexion" primaryTypographyProps={{ fontSize: '0.875rem' }} />
-          )}
-        </ListItemButton>
+
+        <Tooltip title={collapsed ? 'Déconnexion' : ''} placement="right" arrow disableHoverListener={!collapsed}>
+          <ListItemButton
+            onClick={logout}
+            sx={{
+              borderRadius: '10px',
+              py: 0.85,
+              color: 'rgba(255,255,255,0.78)',
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              px: collapsed ? 1.5 : 2,
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                bgcolor: 'rgba(239, 68, 68, 0.16)',
+                color: '#FCA5A5',
+              },
+            }}
+          >
+            <ListItemIcon sx={{ color: 'inherit', minWidth: collapsed ? 'auto' : 32 }}>
+              <LogOut size={17} />
+            </ListItemIcon>
+            {!collapsed && (
+              <ListItemText
+                primary="Déconnexion"
+                primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 500 }}
+              />
+            )}
+          </ListItemButton>
+        </Tooltip>
       </Box>
     </Box>
   )
@@ -364,11 +480,11 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
             p: 0,
             border: 'none',
             borderRadius: 0,
-            boxShadow: 'none',
-            bgcolor: SIDEBAR_BG,
+            boxShadow: '4px 0 24px rgba(6, 78, 53, 0.12)',
+            bgcolor: SIDEBAR_SOLID,
             backgroundImage: 'none',
             overflow: 'hidden',
-            transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+            transition: 'width 0.28s cubic-bezier(0.22, 1, 0.36, 1)',
           },
         }}
       >
@@ -383,7 +499,7 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
           display: { xs: 'block', md: 'none' },
           '& .MuiDrawer-paper': {
             boxSizing: 'border-box',
-            width,
+            width: 264,
             height: '100dvh',
             maxHeight: '100dvh',
             top: 0,
@@ -392,7 +508,7 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
             p: 0,
             border: 'none',
             borderRadius: 0,
-            bgcolor: SIDEBAR_BG,
+            bgcolor: SIDEBAR_SOLID,
             backgroundImage: 'none',
             overflow: 'hidden',
           },
@@ -405,4 +521,3 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
 }
 
 export default AdminSidebar
-

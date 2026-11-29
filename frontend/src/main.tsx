@@ -2,10 +2,9 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ThemeProvider } from '@mui/material/styles'
 import { CssBaseline } from '@mui/material'
 import App from './App'
-import { theme } from './theme/theme'
+import { ThemeModeProvider } from './contexts/ThemeModeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { CartProvider } from './contexts/CartContext'
 import { ToastProvider } from './components/notifications/ToastProvider'
@@ -26,7 +25,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <GlobalLiveSync />
-      <ThemeProvider theme={theme}>
+      <ThemeModeProvider>
         <CssBaseline />
         <ToastProvider>
           <BrowserRouter>
@@ -37,7 +36,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             </AuthProvider>
           </BrowserRouter>
         </ToastProvider>
-      </ThemeProvider>
+      </ThemeModeProvider>
     </QueryClientProvider>
   </React.StrictMode>,
 )

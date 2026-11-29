@@ -23,12 +23,12 @@ async def connect_db():
         database = client[settings.db_name]
         await create_indexes()
         await initialize_defaults()
-        print(f"✅ Connected to MongoDB: {settings.MONGODB_URL} (database: {settings.db_name})")
+        print(f"[OK] Connected to MongoDB: {settings.MONGODB_URL} (database: {settings.db_name})")
     except (ConnectionFailure, ServerSelectionTimeoutError) as exc:
         logger.error(f"Failed to connect to MongoDB at {settings.MONGODB_URL}: {exc}")
         print(
-            f"❌ Impossible de se connecter à MongoDB ({settings.MONGODB_URL}).\n"
-            "   Vérifiez que le service Windows 'MongoDB' est démarré :\n"
+            f"[ERROR] Impossible de se connecter a MongoDB ({settings.MONGODB_URL}).\n"
+            "   Verifiez que le service Windows 'MongoDB' est demarre :\n"
             "   PowerShell: Start-Service MongoDB"
         )
         raise RuntimeError(
@@ -41,7 +41,7 @@ async def close_db():
     global client
     if client:
         client.close()
-        print("❌ MongoDB connection closed")
+        print("[INFO] MongoDB connection closed")
 
 
 async def get_database():
@@ -98,7 +98,7 @@ async def initialize_defaults():
             "created_at": datetime.now(timezone.utc),
             "updated_at": datetime.now(timezone.utc),
         })
-        print("✅ Default admin created: admin@dflfresh.ma / Admin@2024!")
+        print("[OK] Default admin created: admin@dflfresh.ma / Admin@2024!")
 
     # 2. Default categories (only insert missing slugs)
     default_categories = [

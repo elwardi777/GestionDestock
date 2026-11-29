@@ -14,8 +14,8 @@ body {
   min-height: 100%;
   overflow-x: clip;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background-color: #F5F7F5;
-  color: #18251C;
+  background-color: #F4F8F5;
+  color: #172B21;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -86,6 +86,74 @@ body {
   animation: subtleBgZoom 24s ease-in-out infinite alternate;
 }
 
+@keyframes dflGradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes dflBannerGlow {
+  0%, 100% {
+    box-shadow: 0 12px 34px rgba(6, 78, 53, 0.24), 0 0 18px rgba(34, 197, 94, 0.16);
+  }
+  50% {
+    box-shadow: 0 16px 44px rgba(6, 78, 53, 0.32), 0 0 28px rgba(34, 197, 94, 0.32);
+  }
+}
+
+@keyframes dflLightBeam {
+  0% { transform: translateX(-140%) skewX(-22deg); }
+  45%, 100% { transform: translateX(240%) skewX(-22deg); }
+}
+
+@keyframes dflLeafFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(8deg);
+  }
+}
+
+@keyframes dflFloat3d {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(1.5deg);
+  }
+}
+
+@keyframes dflWaveDrift {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-28px); }
+  100% { transform: translateX(0); }
+}
+
+.dfl-welcome-banner {
+  background: linear-gradient(125deg, #043825 0%, #064E35 34%, #15803D 70%, #10B981 100%);
+  background-size: 200% 200%;
+  animation:
+    fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both,
+    dflGradientShift 14s ease-in-out infinite,
+    dflBannerGlow 5s ease-in-out infinite;
+}
+
+.dfl-light-beam {
+  animation: dflLightBeam 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dfl-leaf-float-1 { animation: dflLeafFloat 6.2s ease-in-out infinite; }
+.dfl-leaf-float-2 { animation: dflLeafFloat 7.8s ease-in-out 0.8s infinite; }
+.dfl-leaf-float-3 { animation: dflLeafFloat 5.6s ease-in-out 1.4s infinite; }
+.dfl-leaf-float-4 { animation: dflLeafFloat 8.4s ease-in-out 0.4s infinite; }
+
+.dfl-float-3d-a { animation: dflFloat3d 5.8s ease-in-out infinite; }
+.dfl-float-3d-b { animation: dflFloat3d 6.6s ease-in-out 0.9s infinite; }
+.dfl-float-3d-c { animation: dflFloat3d 7.2s ease-in-out 1.6s infinite; }
+
+.dfl-wave-drift { animation: dflWaveDrift 12s ease-in-out infinite; }
+
 .dfl-toast-enter {
   animation: dflToastEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -123,7 +191,17 @@ input:-webkit-autofill:active {
   .dfl-stagger-5,
   .dfl-bg-zoom,
   .dfl-toast-enter,
-  .dfl-toast-exit {
+  .dfl-toast-exit,
+  .dfl-welcome-banner,
+  .dfl-light-beam,
+  .dfl-leaf-float-1,
+  .dfl-leaf-float-2,
+  .dfl-leaf-float-3,
+  .dfl-leaf-float-4,
+  .dfl-float-3d-a,
+  .dfl-float-3d-b,
+  .dfl-float-3d-c,
+  .dfl-wave-drift {
     animation: none !important;
   }
   *,

@@ -101,9 +101,9 @@ def require_permission(module: str, action: str):
         # Admin is superuser across all modules
         if role in ("administrator", "admin"):
             return current_user
-        if role == "gestionnaire" and module in ("products", "categories", "stock"):
+        if role == "gestionnaire" and module in ("products", "categories", "stock", "dashboard", "finance"):
             return current_user
-        if role == "commercial" and module == "clients":
+        if role == "commercial" and module in ("clients", "dashboard", "finance"):
             return current_user
         
         # Check explicit granular permissions

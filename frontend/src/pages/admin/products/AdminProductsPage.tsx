@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import AdminCategoriesPage from '../categories/AdminCategoriesPage'
 import {
   Box, Typography, Card, CardContent, Grid, Button, Table, TableHead,
   TableBody, TableRow, TableCell, TableContainer, Paper, IconButton,
@@ -33,7 +35,7 @@ const DEFAULT_FORM = {
   is_active: true, is_visible: true,
 }
 
-const AdminProductsPage: React.FC = () => {
+const AdminProductsPageContent: React.FC = () => {
   const { enqueueSnackbar } = useSnackbar()
   const queryClient = useQueryClient()
   const [dialog, setDialog] = useState<{ open: boolean; product?: Product }>({ open: false })
@@ -389,6 +391,14 @@ const AdminProductsPage: React.FC = () => {
       </Dialog>
     </Box>
   )
+}
+
+const AdminProductsPage: React.FC = () => {
+  const [searchParams] = useSearchParams()
+  if (searchParams.get('tab') === 'categories') {
+    return <AdminCategoriesPage />
+  }
+  return <AdminProductsPageContent />
 }
 
 export default AdminProductsPage

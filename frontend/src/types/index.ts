@@ -45,9 +45,13 @@ export interface Category {
   name: string
   name_ar?: string
   slug: string
+  description?: string
+  image_url?: string
   icon?: string
   order: number
   is_active: boolean
+  product_count?: number
+  created_at?: string
 }
 
 export interface OrderItem {

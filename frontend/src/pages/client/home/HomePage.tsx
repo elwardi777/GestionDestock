@@ -1,18 +1,20 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ChevronRight, Leaf, ShieldCheck, Sprout, Truck } from 'lucide-react'
+import { ArrowRight, Leaf, ShieldCheck, Sprout, Truck } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { productsApi, categoriesApi, promotionsApi } from '../../../services/api'
+import { API_URL, productsApi, categoriesApi, promotionsApi } from '../../../services/api'
 import { Product } from '../../../types'
 import ProductCarousel from '../../../components/products/ProductCarousel'
 
 const STORE_CATEGORY_ASSETS: Record<string, string> = {
-  legumes: '/store-assets/legumes.webp',
-  fruits: '/store-assets/fruits.webp',
-  'fruits-exotiques': '/store-assets/exotiques.webp',
-  herbes: '/store-assets/herbes.webp',
-  'paniers-prets': '/store-assets/paniers.webp',
+  legumes: '/store-assets/legumes-removebg-preview.png',
+  fruits: '/store-assets/fruits-removebg-preview.png',
+  'fruits-exotiques': '/store-assets/exotiques-removebg-preview.png',
+  herbes: '/store-assets/herbes-removebg-preview.png',
+  'paniers-prets': '/store-assets/paniers-removebg-preview.png',
 }
+
+const HERO_VIDEO_SRC = encodeURI('/Fresh_vegetables_floating_above_\u2026_e3e61664.mp4')
 
 const HomePage: React.FC = () => {
   const { data: categoriesData } = useQuery({
@@ -43,37 +45,63 @@ const HomePage: React.FC = () => {
   const promoDiscount = topPromo?.type === 'percentage' ? Number(topPromo.value) : undefined
 
   return (
-    <main className="shell sf-root dfl-fade-in">
-      <div className="sf-breadcrumb">
-        <Link to="/">Accueil</Link>
-        <ChevronRight size={11} />
-        <span>Le marché DFL Fresh</span>
-      </div>
-
-      {/* Hero Banner with uploaded seasonal.png */}
-      <section className="hero">
-        <img
-          className="hero-image"
-          src="/store-assets/seasonal.png"
-          alt="Une caisse de légumes et fruits frais de saison"
+    <main className="sf-root dfl-fade-in">
+      {/* Full-Screen Cinematic Video Hero */}
+      <section
+        className="hero-cinematic"
+        aria-label="Présentation DFL Fresh"
+      >
+        <video
+          className="hero-cinematic-video"
+          src={HERO_VIDEO_SRC}
+          poster="/store-assets/seasonal.png"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
         />
-        <div className="hero-content">
-          <p className="eyebrow">Du marché à votre table</p>
-          <h1>
-            DFL Fresh.
-            <br />
-            <span>Le goût du frais.</span>
-          </h1>
-          <p className="hero-copy">
-            Des produits de saison, choisis avec soin.
-            <br />
-            Toute la fraîcheur du marché, chez vous.
-          </p>
-          <Link to="/produits" className="hero-cta">
-            Faire mon marché <ArrowRight size={14} />
-          </Link>
+
+        {/* Dark Emerald Gradient Overlay & Light Effects */}
+        <div className="hero-cinematic-overlay" aria-hidden="true" />
+        <div className="hero-cinematic-glow" aria-hidden="true" />
+
+        {/* Floating Leaves & Particles with Parallax */}
+        <div className="hero-cinematic-particles" aria-hidden="true">
+          <span className="hero-particle hero-particle-1" />
+          <span className="hero-particle hero-particle-2" />
+          <span className="hero-particle hero-particle-3" />
+          <span className="hero-particle hero-particle-4" />
+          <span className="hero-leaf hero-leaf-1"><Leaf size={26} /></span>
+          <span className="hero-leaf hero-leaf-2"><Leaf size={18} /></span>
+          <span className="hero-leaf hero-leaf-3"><Leaf size={22} /></span>
+        </div>
+
+        <div className="shell hero-cinematic-inner">
+          <div className="hero-cinematic-content">
+            <p className="hero-cinematic-eyebrow dfl-stagger-1">
+              <Leaf size={13} />
+              Du marché à votre table
+            </p>
+            <h1 className="hero-cinematic-title dfl-stagger-2">
+              La fraîcheur, <span>cultivée avec amour.</span>
+            </h1>
+            <p className="hero-cinematic-copy dfl-stagger-3">
+              Découvrez des produits frais et de saison, soigneusement sélectionnés pour vous.
+            </p>
+            <div className="hero-cinematic-actions dfl-stagger-4">
+              <Link to="/produits" className="hero-cinematic-cta">
+                Faire mon marché <ArrowRight size={16} />
+              </Link>
+              <Link to="/produits" className="hero-cinematic-cta-secondary">
+                Découvrir nos produits
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
+
+      <div className="shell">
 
       {/* Service Strip */}
       <div className="service-strip">
@@ -115,7 +143,11 @@ const HomePage: React.FC = () => {
             >
               <div className="category-picture">
                 <img
-                  src={STORE_CATEGORY_ASSETS[category.slug] || '/store-assets/frais.webp'}
+                  src={
+                    category.image_url
+                      ? `${API_URL}${category.image_url}`
+                      : STORE_CATEGORY_ASSETS[category.slug] || '/store-assets/frais.webp'
+                  }
                   alt={category.name}
                   loading="lazy"
                 />
@@ -188,6 +220,7 @@ const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+      </div>
     </main>
   )
 }

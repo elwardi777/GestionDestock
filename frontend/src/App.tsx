@@ -26,6 +26,7 @@ import AdminDashboard from './pages/admin/dashboard/AdminDashboard'
 import UsersPage from './pages/admin/users/UsersPage'
 import ClientsPage from './pages/admin/clients/ClientsPage'
 import AdminProductsPage from './pages/admin/products/AdminProductsPage'
+import AdminCategoriesPage from './pages/admin/categories/AdminCategoriesPage'
 import StockPage from './pages/admin/stock/StockPage'
 import OrdersPage from './pages/admin/orders/OrdersPage'
 import DeliveriesPage from './pages/admin/deliveries/DeliveriesPage'
@@ -79,6 +80,7 @@ const App: React.FC = () => {
           </ProtectedRoute>
         } />
         <Route path="products" element={<AdminProductsPage />} />
+        <Route path="categories" element={<AdminCategoriesPage />} />
         <Route path="stock" element={<StockPage />} />
         <Route path="orders" element={<OrdersPage />} />
         <Route path="deliveries" element={<DeliveriesPage />} />

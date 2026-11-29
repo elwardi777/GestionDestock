@@ -9,11 +9,22 @@ import {
   Package, LayoutDashboard, Truck, Tag, Apple, Cherry,
   Carrot, Citrus, Leaf, ShoppingBasket, Sparkles, MapPin, ArrowRight, X
 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useCart } from '../../contexts/CartContext'
 import { useAuth } from '../../contexts/AuthContext'
+import { API_URL, categoriesApi } from '../../services/api'
+import { Category } from '../../types'
 import { COLORS } from '../../theme/theme'
 
-const MEGA_CATS = [
+const STORE_CATEGORY_ASSETS: Record<string, string> = {
+  fruits: '/store-assets/fruits.webp',
+  legumes: '/store-assets/legumes.webp',
+  'fruits-exotiques': '/store-assets/exotiques.webp',
+  herbes: '/store-assets/herbes.webp',
+  'paniers-prets': '/store-assets/paniers.webp',
+}
+
+const FALLBACK_MEGA_CATS = [
   { slug: 'fruits', name: 'Fruits', image: '/store-assets/fruits.webp' },
   { slug: 'legumes', name: 'Légumes', image: '/store-assets/legumes.webp' },
   { slug: 'fruits-exotiques', name: 'Fruits Exotiques', image: '/store-assets/exotiques.webp' },
@@ -91,7 +102,25 @@ const ClientHeader: React.FC = () => {
     { name: 'Produits Frais', icon: Cherry, slug: 'frais' },
   ]
 
-  const selectedMega = MEGA_CATS.find((c) => c.slug === menuKey) || MEGA_CATS[0]
+  const { data: publicCategories } = useQuery<Category[]>({
+    queryKey: ['public-categories'],
+    queryFn: () => categoriesApi.list().then((r) => r.data),
+  })
+
+  const megaCats = React.useMemo(() => {
+    if (Array.isArray(publicCategories) && publicCategories.length > 0) {
+      return publicCategories.map((c) => ({
+        slug: c.slug,
+        name: c.name,
+        image: c.image_url
+          ? `${API_URL}${c.image_url}`
+          : STORE_CATEGORY_ASSETS[c.slug] || '/store-assets/frais.webp',
+      }))
+    }
+    return FALLBACK_MEGA_CATS
+  }, [publicCategories])
+
+  const selectedMega = megaCats.find((c) => c.slug === menuKey) || megaCats[0]
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -292,7 +321,7 @@ const ClientHeader: React.FC = () => {
                   </Link>
                 </div>
                 <div className="mega-links">
-                  {MEGA_CATS.map((category) => (
+                  {megaCats.map((category) => (
                     <Link
                       key={category.slug}
                       to={`/produits?category=${category.slug}`}

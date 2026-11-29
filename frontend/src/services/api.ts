@@ -106,6 +106,8 @@ export const productsApi = {
 export const categoriesApi = {
   list: () => api.get('/categories'),
   listAll: () => api.get('/categories/all'),
+  uploadImage: (data: FormData) =>
+    api.post('/categories/upload-image', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
   create: (data: object) => api.post('/categories', data),
   update: (id: string, data: object) => api.put(`/categories/${id}`, data),
   delete: (id: string) => api.delete(`/categories/${id}`),

@@ -57,6 +57,8 @@ class CreateCategoryRequest(BaseModel):
     name: str
     name_ar: Optional[str] = ""
     slug: str
+    description: Optional[str] = ""
+    image_url: Optional[str] = ""
     icon: Optional[str] = "🌿"
     order: int = 0
     is_active: bool = True
