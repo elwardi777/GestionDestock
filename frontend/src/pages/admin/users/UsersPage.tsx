@@ -1,12 +1,12 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import {
   Box, Typography, Card, CardContent, Button, Table, TableHead, TableBody,
   TableRow, TableCell, TableContainer, Paper, IconButton, Chip, Avatar,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem,
   Select, FormControl, InputLabel, Switch, FormControlLabel, Grid,
-  Divider, Tooltip, Autocomplete
+  Divider, Autocomplete, InputAdornment, Menu, ListItemIcon, ListItemText
 } from '@mui/material'
-import { Plus, Trash2, Power, Shield, Pencil } from 'lucide-react'
+import { Plus, Trash2, Power, Shield, Pencil, Search, MoreHorizontal, MapPin, ChevronRight } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
 import { usersApi, permissionsApi } from '../../../services/api'
@@ -14,12 +14,31 @@ import { COLORS } from '../../../theme/theme'
 import { User } from '../../../types'
 import { useLiveSync } from '../../../ws'
 
+const UI_COLORS = {
+  primary: '#087A3D',
+  darkGreen: '#064E32',
+  lightGreen: '#E8F5EC',
+  bg: '#F7F9F8',
+  white: '#FFFFFF',
+  textPrimary: '#172B24',
+  textSecondary: '#718078',
+  border: '#E5EBE7',
+}
+
+const ROLE_BADGE_STYLES: Record<string, { label: string; bg: string; color: string }> = {
+  administrator: { label: 'Administrateur', bg: '#E8F5EC', color: '#087A3D' },
+  gestionnaire: { label: 'Gestionnaire', bg: '#E8F2FF', color: '#1D5FD6' },
+  commercial: { label: 'Commercial', bg: '#F3EAFF', color: '#7B2CBF' },
+  livreur: { label: 'Livreur', bg: '#FFF2E2', color: '#D96B00' },
+  client: { label: 'Client', bg: '#F1F3F2', color: '#5F6B65' },
+}
+
 const ROLE_COLORS: Record<string, string> = {
-  administrator: '#17472D',
-  gestionnaire: '#0288d1',
-  commercial: '#7b1fa2',
-  livreur: '#ed6c02',
-  client: '#9e9e9e',
+  administrator: '#087A3D',
+  gestionnaire: '#1D5FD6',
+  commercial: '#7B2CBF',
+  livreur: '#D96B00',
+  client: '#5F6B65',
 }
 
 const SUGGESTED_QUARTIERS = [
@@ -54,6 +73,11 @@ const UsersPage: React.FC = () => {
   const [dialog, setDialog] = useState<{ open: boolean; mode: 'create' | 'edit' | 'permissions'; user?: any }>({ open: false, mode: 'create' })
   const [form, setForm] = useState({ ...DEFAULT_FORM })
   const [roleFilter, setRoleFilter] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [actionMenu, setActionMenu] = useState<{ anchorEl: HTMLElement | null; user: any | null }>({
+    anchorEl: null,
+    user: null,
+  })
   const [geoDialogOpen, setGeoDialogOpen] = useState(false)
   const [newCity, setNewCity] = useState('')
   const [selectedGeoCity, setSelectedGeoCity] = useState('Casablanca')
@@ -322,31 +346,224 @@ const UsersPage: React.FC = () => {
     ])
   )
 
+  const filteredUsers = useMemo(() => {
+    const list = usersData?.users || []
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return list
+    return list.filter((u: any) =>
+      (u.full_name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
+      (u.phone || '').toLowerCase().includes(q) ||
+      (ROLE_BADGE_STYLES[u.role]?.label || u.role || '').toLowerCase().includes(q)
+    )
+  }, [usersData?.users, searchQuery])
+
+  const formatLastLogin = (user: any) => {
+    const raw = user.last_seen || user.last_login
+    if (!raw) return '—'
+    const d = new Date(raw)
+    if (Number.isNaN(d.getTime())) return '—'
+    return d.toLocaleString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  const handleOpenActionMenu = (event: React.MouseEvent<HTMLElement>, user: any) => {
+    setActionMenu({ anchorEl: event.currentTarget, user })
+  }
+
+  const handleCloseActionMenu = () => {
+    setActionMenu({ anchorEl: null, user: null })
+  }
+
   return (
-    <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+    <Box sx={{ bgcolor: UI_COLORS.bg, minHeight: '100%' }}>
+      {/* Page Header */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          gap: 2,
+          mb: 3,
+        }}
+      >
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: COLORS.textPrimary }}>Gestion des Utilisateurs</Typography>
-          <Typography variant="body2" sx={{ color: COLORS.textSecondary }}>Gérez les comptes et les permissions RBAC</Typography>
+          <Typography
+            variant="h4"
+            sx={{
+              fontWeight: 700,
+              color: UI_COLORS.textPrimary,
+              fontSize: { xs: '1.5rem', sm: '1.75rem' },
+              letterSpacing: '-0.02em',
+            }}
+          >
+            Utilisateurs
+          </Typography>
+          <Typography variant="body2" sx={{ color: UI_COLORS.textSecondary, mt: 0.25 }}>
+            Gestion des comptes et des accès
+          </Typography>
         </Box>
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <Button variant="outlined" onClick={() => setGeoDialogOpen(true)}
-            sx={{ borderColor: COLORS.primaryGreen, color: COLORS.primaryGreen, whiteSpace: 'nowrap' }}>
-            Gérer villes & quartiers
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            gap: 1.25,
+            width: { xs: '100%', md: 'auto' },
+            alignItems: 'center',
+          }}
+        >
+          <Button
+            variant="outlined"
+            onClick={() => setGeoDialogOpen(true)}
+            sx={{
+              width: { xs: '100%', md: 'auto' },
+              height: { xs: 46, md: 'auto' },
+              bgcolor: { xs: UI_COLORS.lightGreen, md: UI_COLORS.white },
+              border: `1px solid ${UI_COLORS.primary}`,
+              color: UI_COLORS.primary,
+              borderRadius: { xs: '14px', md: '10px' },
+              px: { xs: 2, md: 2.25 },
+              py: { xs: 0, md: 1 },
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: '0.875rem',
+              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: { xs: 'space-between', md: 'center' },
+              gap: 1,
+              boxShadow: { xs: '0 1px 4px rgba(8, 122, 61, 0.08)', md: 'none' },
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                bgcolor: UI_COLORS.lightGreen,
+                borderColor: UI_COLORS.darkGreen,
+                color: UI_COLORS.darkGreen,
+                boxShadow: { xs: '0 3px 8px rgba(8, 122, 61, 0.14)', md: 'none' },
+              },
+              '&:active': {
+                transform: 'scale(0.985)',
+              },
+            }}
+          >
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
+              <MapPin size={17} color={UI_COLORS.primary} />
+            </Box>
+            <Box component="span" sx={{ flex: { xs: 1, md: 'unset' }, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              Gérer villes & quartiers
+            </Box>
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
+              <ChevronRight size={17} color={UI_COLORS.primary} />
+            </Box>
           </Button>
-          <Button variant="contained" startIcon={<Plus size={16} />} onClick={openCreate}
-            sx={{ bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen } }}>
-            Créer un compte
+          <Button
+            variant="contained"
+            onClick={openCreate}
+            sx={{
+              width: { xs: '100%', md: 'auto' },
+              height: { xs: 46, md: 'auto' },
+              bgcolor: UI_COLORS.primary,
+              color: UI_COLORS.white,
+              borderRadius: { xs: '14px', md: '10px' },
+              px: { xs: 2, md: 2.25 },
+              py: { xs: 0, md: 1 },
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: '0.875rem',
+              boxShadow: { xs: '0 2px 8px rgba(8, 122, 61, 0.2)', md: 'none' },
+              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: { xs: 'space-between', md: 'center' },
+              gap: 1,
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                bgcolor: UI_COLORS.darkGreen,
+                boxShadow: { xs: '0 4px 12px rgba(8, 122, 61, 0.26)', md: 'none' },
+              },
+              '&:active': {
+                transform: 'scale(0.985)',
+              },
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <Plus size={17} color={UI_COLORS.white} />
+            </Box>
+            <Box component="span" sx={{ flex: { xs: 1, md: 'unset' }, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              Ajouter un utilisateur
+            </Box>
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
+              <ChevronRight size={17} color={UI_COLORS.white} />
+            </Box>
           </Button>
         </Box>
       </Box>
 
-      <Card sx={{ mb: 2 }}>
-        <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-          <FormControl size="small" sx={{ minWidth: 160 }}>
-            <InputLabel>Filtrer par rôle</InputLabel>
-            <Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} label="Filtrer par rôle">
-              <MenuItem value="">Tous</MenuItem>
+      {/* Search and Role Filter Toolbar */}
+      <Card
+        elevation={0}
+        sx={{
+          mb: 2.5,
+          bgcolor: UI_COLORS.white,
+          border: `1px solid ${UI_COLORS.border}`,
+          borderRadius: '14px',
+          boxShadow: '0 1px 3px rgba(16, 24, 40, 0.04)',
+        }}
+      >
+        <CardContent
+          sx={{
+            p: 2,
+            '&:last-child': { pb: 2 },
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'stretch', sm: 'center' },
+            gap: 1.5,
+          }}
+        >
+          <TextField
+            size="small"
+            fullWidth
+            placeholder="Rechercher un utilisateur..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search size={16} color={UI_COLORS.textSecondary} />
+                </InputAdornment>
+              ),
+            }}
+            sx={{
+              flex: 1,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '10px',
+                bgcolor: UI_COLORS.bg,
+                '& fieldset': { borderColor: UI_COLORS.border },
+                '&:hover fieldset': { borderColor: '#CBD5CE' },
+                '&.Mui-focused fieldset': { borderColor: UI_COLORS.primary },
+              },
+            }}
+          />
+          <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 210 } }}>
+            <Select
+              displayEmpty
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              sx={{
+                borderRadius: '10px',
+                bgcolor: UI_COLORS.bg,
+                color: UI_COLORS.textPrimary,
+                '& fieldset': { borderColor: UI_COLORS.border },
+                '&:hover fieldset': { borderColor: '#CBD5CE' },
+                '&.Mui-focused fieldset': { borderColor: UI_COLORS.primary },
+              }}
+            >
+              <MenuItem value="">Tous les rôles</MenuItem>
               <MenuItem value="administrator">Administrateur</MenuItem>
               <MenuItem value="gestionnaire">Gestionnaire</MenuItem>
               <MenuItem value="commercial">Commercial</MenuItem>
@@ -357,297 +574,355 @@ const UsersPage: React.FC = () => {
         </CardContent>
       </Card>
 
+      {/* Desktop Table */}
       <TableContainer
         component={Paper}
+        elevation={0}
         sx={{
-          borderRadius: 2,
+          bgcolor: UI_COLORS.white,
+          border: `1px solid ${UI_COLORS.border}`,
+          borderRadius: '14px',
+          boxShadow: '0 1px 3px rgba(16, 24, 40, 0.04)',
           width: '100%',
-          maxWidth: '100%',
-          overflowX: 'hidden',
-          display: { xs: 'none', lg: 'block' },
+          overflowX: 'auto',
+          display: { xs: 'none', md: 'block' },
         }}
       >
         <Table
-          size="small"
           sx={{
             width: '100%',
-            minWidth: 0,
-            tableLayout: 'fixed',
             '& .MuiTableCell-root': {
-              px: 0.75,
-              py: 1.1,
+              px: 2.5,
+              py: 1.75,
+              borderBottom: `1px solid ${UI_COLORS.border}`,
               verticalAlign: 'middle',
-              boxSizing: 'border-box',
-              overflow: 'hidden',
             },
             '& .MuiTableCell-head': {
-              whiteSpace: 'normal',
-              overflowWrap: 'anywhere',
-              lineHeight: 1.15,
-              fontSize: '0.66rem',
-              fontWeight: 700,
-              py: 1.25,
+              bgcolor: UI_COLORS.bg,
+              color: UI_COLORS.textSecondary,
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              py: 1.5,
             },
           }}
         >
-          <colgroup>
-            <col style={{ width: '18%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '16%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '11%' }} />
-            <col style={{ width: '14%' }} />
-            <col style={{ width: '9%' }} />
-            <col style={{ width: '14%' }} />
-          </colgroup>
           <TableHead>
             <TableRow>
               <TableCell>Utilisateur</TableCell>
               <TableCell>Rôle</TableCell>
-              <TableCell>Quartier(s) / Accès</TableCell>
               <TableCell>Téléphone</TableCell>
-              <TableCell align="center">Statut du compte</TableCell>
-              <TableCell align="center">Statut de connexion</TableCell>
-              <TableCell>Créé le</TableCell>
-              <TableCell
-                align="center"
-                sx={{
-                  width: '14%',
-                  whiteSpace: 'normal',
-                  textAlign: 'center',
-                  backgroundColor: '#f5f7f5',
-                }}
-              >
-                Actions
-              </TableCell>
+              <TableCell>Statut</TableCell>
+              <TableCell>Dernière connexion</TableCell>
+              <TableCell align="right">Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {(usersData?.users || []).map((user: any) => {
-              const userQuartiers = parseQuartiers(user.quartiers?.length ? user.quartiers : user.quartier)
-              return (
-                <TableRow key={user.id} hover>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                      <Avatar sx={{ bgcolor: ROLE_COLORS[user.role] || COLORS.primaryGreen, width: 32, height: 32, fontSize: '0.8rem', flexShrink: 0 }}>
-                        {user.full_name?.charAt(0).toUpperCase()}
-                      </Avatar>
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
-                          {user.full_name}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: COLORS.textSecondary, fontSize: '0.71rem', display: 'block', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
-                          {user.email}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={user.role}
-                      size="small"
-                      sx={{
-                        bgcolor: `${ROLE_COLORS[user.role] || COLORS.primaryGreen}20`,
-                        color: ROLE_COLORS[user.role] || COLORS.primaryGreen,
-                        fontWeight: 600,
-                        fontSize: '0.7rem',
-                        height: 22,
-                        maxWidth: '100%',
-                        '& .MuiChip-label': { px: 0.9 },
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    {(user.role === 'commercial' || (user.cities?.length > 0 || userQuartiers.length > 0)) ? (
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.4 }}>
-                        {Array.isArray(user.cities) && user.cities.length > 0 && (
-                          <Box sx={{ display: 'flex', gap: 0.4, flexWrap: 'wrap' }}>
-                            {user.cities.map((c: string) => (
-                              <Chip key={c} label={c} size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, fontSize: '0.66rem', height: 19, '& .MuiChip-label': { px: 0.7 } }} />
-                            ))}
-                          </Box>
-                        )}
-                        <Box sx={{ display: 'flex', gap: 0.4, flexWrap: 'wrap' }}>
-                          {userQuartiers.length > 0 ? (
-                            userQuartiers.map(q => (
-                              <Chip key={q} label={q} size="small" variant="outlined" sx={{ fontWeight: 600, fontSize: '0.68rem', height: 20, '& .MuiChip-label': { px: 0.75 } }} />
-                            ))
-                          ) : (
-                            <Typography variant="caption" sx={{ fontWeight: 600 }}>Non défini</Typography>
-                          )}
-                        </Box>
-                        {user.role === 'commercial' && (
-                          <Typography variant="caption" sx={{ color: COLORS.textSecondary, fontSize: '0.68rem', lineHeight: 1.2 }}>
-                            {user.visibility_mode === 'all_filtered' ? 'Tout voir + filtres' : 'Son périmètre uniquement'}
-                          </Typography>
-                        )}
-                      </Box>
-                    ) : (
-                      <Typography variant="body2" sx={{ color: COLORS.textSecondary }}>—</Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" sx={{ fontSize: '0.78rem', overflowWrap: 'anywhere' }}>
-                      {user.phone}
-                    </Typography>
-                  </TableCell>
-                  <TableCell align="center">
-                    <Chip
-                      label={user.is_active ? 'Actif' : 'Suspendu'}
-                      size="small"
-                      color={user.is_active ? 'success' : 'error'}
-                      sx={{ fontSize: '0.7rem', height: 22, '& .MuiChip-label': { px: 0.9 } }}
-                    />
-                  </TableCell>
-                  <TableCell align="center">
-                    {user.is_online ? (
-                      <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 1, py: 0.3, borderRadius: 99, bgcolor: '#E8F5E9' }}>
-                        <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: '#238B32', flexShrink: 0 }} />
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: '#17472D', fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
-                          En ligne
-                        </Typography>
-                      </Box>
-                    ) : (
-                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.2 }}>
-                        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 1, py: 0.3, borderRadius: 99, bgcolor: '#F1F3F2' }}>
-                          <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: '#9E9E9E', flexShrink: 0 }} />
-                          <Typography variant="caption" sx={{ fontWeight: 600, color: '#616161', fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
-                            Hors ligne
-                          </Typography>
-                        </Box>
-                        {(user.last_seen || user.last_login) && (
-                          <Typography variant="caption" sx={{ color: COLORS.textSecondary, fontSize: '0.65rem', lineHeight: 1.15 }}>
-                            {new Date(user.last_seen || user.last_login).toLocaleString('fr-FR', {
-                              day: '2-digit',
-                              month: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </Typography>
-                        )}
-                      </Box>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="caption" sx={{ color: COLORS.textSecondary, fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
-                      {new Date(user.created_at).toLocaleDateString('fr-FR')}
-                    </Typography>
-                  </TableCell>
-                  <TableCell
-                    align="center"
+            {filteredUsers.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 5, color: UI_COLORS.textSecondary }}>
+                  Aucun utilisateur trouvé
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredUsers.map((user: any) => {
+                const roleBadge = ROLE_BADGE_STYLES[user.role] || {
+                  label: user.role,
+                  bg: '#F1F3F2',
+                  color: UI_COLORS.textSecondary,
+                }
+                return (
+                  <TableRow
+                    key={user.id}
+                    hover
                     sx={{
-                      width: '14%',
-                      whiteSpace: 'normal',
-                      textAlign: 'center',
-                      backgroundColor: '#fff',
+                      '&:last-child td': { borderBottom: 0 },
+                      '&:hover': { bgcolor: '#FAFBFB' },
                     }}
                   >
-                    <Box sx={{ display: 'flex', gap: 0.15, justifyContent: 'center', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
-                      <Tooltip title="Modifier">
-                        <IconButton size="small" onClick={() => openEdit(user)} sx={{ color: '#0288d1', p: 0.35, flexShrink: 0 }}>
-                          <Pencil size={14} />
-                        </IconButton>
-                      </Tooltip>
-                      {(user.role === 'gestionnaire' || user.role === 'livreur' || user.role === 'commercial') && (
-                        <Tooltip title="Permissions">
-                          <IconButton size="small" onClick={() => openPermissions(user)} sx={{ color: COLORS.primaryGreen, p: 0.35, flexShrink: 0 }}>
-                            <Shield size={14} />
-                          </IconButton>
-                        </Tooltip>
-                      )}
-                      <Tooltip title={user.is_active ? 'Suspendre' : 'Activer'}>
-                        <IconButton size="small" onClick={() => toggleMutation.mutate(user.id)} sx={{ color: user.is_active ? '#ed6c02' : COLORS.primaryGreen, p: 0.35, flexShrink: 0 }}>
-                          <Power size={14} />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Supprimer">
-                        <IconButton size="small" onClick={() => { if (window.confirm('Supprimer cet utilisateur?')) deleteMutation.mutate(user.id) }} color="error" sx={{ p: 0.35, flexShrink: 0 }}>
-                          <Trash2 size={14} />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              )
-            })}
+                    <TableCell>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+                        <Avatar
+                          sx={{
+                            bgcolor: UI_COLORS.lightGreen,
+                            color: UI_COLORS.primary,
+                            fontWeight: 700,
+                            width: 38,
+                            height: 38,
+                            fontSize: '0.875rem',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {user.full_name?.charAt(0).toUpperCase()}
+                        </Avatar>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography
+                            variant="body2"
+                            sx={{ fontWeight: 600, color: UI_COLORS.textPrimary, lineHeight: 1.3 }}
+                          >
+                            {user.full_name}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: UI_COLORS.textSecondary, display: 'block', lineHeight: 1.3 }}
+                          >
+                            {user.email}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={roleBadge.label}
+                        size="small"
+                        sx={{
+                          bgcolor: roleBadge.bg,
+                          color: roleBadge.color,
+                          fontWeight: 600,
+                          fontSize: '0.75rem',
+                          height: 24,
+                          borderRadius: '8px',
+                          '& .MuiChip-label': { px: 1.25 },
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ color: UI_COLORS.textPrimary, fontSize: '0.85rem' }}>
+                        {user.phone || '—'}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={user.is_active ? 'Actif' : 'Inactif'}
+                        size="small"
+                        sx={{
+                          bgcolor: user.is_active ? UI_COLORS.lightGreen : '#FDECEC',
+                          color: user.is_active ? UI_COLORS.primary : '#C62828',
+                          fontWeight: 600,
+                          fontSize: '0.75rem',
+                          height: 24,
+                          borderRadius: '8px',
+                          '& .MuiChip-label': { px: 1.25 },
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ color: UI_COLORS.textSecondary, fontSize: '0.825rem', whiteSpace: 'nowrap' }}>
+                        {formatLastLogin(user)}
+                      </Typography>
+                    </TableCell>
+                    <TableCell align="right">
+                      <IconButton
+                        size="small"
+                        onClick={(e) => handleOpenActionMenu(e, user)}
+                        aria-label="Actions"
+                        sx={{
+                          color: UI_COLORS.textSecondary,
+                          borderRadius: '8px',
+                          '&:hover': { bgcolor: UI_COLORS.bg, color: UI_COLORS.textPrimary },
+                        }}
+                      >
+                        <MoreHorizontal size={18} />
+                      </IconButton>
+                    </TableCell>
+                  </TableRow>
+                )
+              })
+            )}
           </TableBody>
         </Table>
       </TableContainer>
 
       {/* Mobile & Tablet Card View */}
-      <Box sx={{ display: { xs: 'flex', lg: 'none' }, flexDirection: 'column', gap: 1.5 }}>
-        {(usersData?.users || []).map((user: any) => {
-          const userQuartiers = parseQuartiers(user.quartiers?.length ? user.quartiers : user.quartier)
-          return (
-            <Card key={user.id} sx={{ borderRadius: 2 }}>
-              <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 1.25 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-                    <Avatar sx={{ bgcolor: ROLE_COLORS[user.role] || COLORS.primaryGreen, width: 36, height: 36, fontSize: '0.875rem', flexShrink: 0 }}>
-                      {user.full_name?.charAt(0).toUpperCase()}
-                    </Avatar>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{user.full_name}</Typography>
-                      <Typography variant="caption" sx={{ color: COLORS.textSecondary, display: 'block', overflowWrap: 'anywhere' }}>{user.email}</Typography>
+      <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5 }}>
+        {filteredUsers.length === 0 ? (
+          <Card
+            elevation={0}
+            sx={{
+              bgcolor: UI_COLORS.white,
+              border: `1px solid ${UI_COLORS.border}`,
+              borderRadius: '14px',
+            }}
+          >
+            <CardContent sx={{ py: 4, textAlign: 'center', color: UI_COLORS.textSecondary }}>
+              Aucun utilisateur trouvé
+            </CardContent>
+          </Card>
+        ) : (
+          filteredUsers.map((user: any) => {
+            const roleBadge = ROLE_BADGE_STYLES[user.role] || {
+              label: user.role,
+              bg: '#F1F3F2',
+              color: UI_COLORS.textSecondary,
+            }
+            return (
+              <Card
+                key={user.id}
+                elevation={0}
+                sx={{
+                  bgcolor: UI_COLORS.white,
+                  border: `1px solid ${UI_COLORS.border}`,
+                  borderRadius: '14px',
+                  boxShadow: '0 1px 3px rgba(16, 24, 40, 0.04)',
+                }}
+              >
+                <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+                      <Avatar
+                        sx={{
+                          bgcolor: UI_COLORS.lightGreen,
+                          color: UI_COLORS.primary,
+                          fontWeight: 700,
+                          width: 38,
+                          height: 38,
+                          fontSize: '0.875rem',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {user.full_name?.charAt(0).toUpperCase()}
+                      </Avatar>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: UI_COLORS.textPrimary, overflowWrap: 'anywhere' }}>
+                          {user.full_name}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: UI_COLORS.textSecondary, display: 'block', overflowWrap: 'anywhere' }}>
+                          {user.email}
+                        </Typography>
+                      </Box>
                     </Box>
+                    <IconButton
+                      size="small"
+                      onClick={(e) => handleOpenActionMenu(e, user)}
+                      aria-label="Actions"
+                      sx={{ color: UI_COLORS.textSecondary }}
+                    >
+                      <MoreHorizontal size={18} />
+                    </IconButton>
                   </Box>
-                  <Chip
-                    label={user.role}
-                    size="small"
-                    sx={{ bgcolor: `${ROLE_COLORS[user.role] || COLORS.primaryGreen}20`, color: ROLE_COLORS[user.role] || COLORS.primaryGreen, fontWeight: 600 }}
-                  />
-                </Box>
 
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', mb: 1.25 }}>
-                  <Chip label={user.is_active ? 'Actif' : 'Suspendu'} size="small" color={user.is_active ? 'success' : 'error'} />
-                  {user.is_online ? (
-                    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 1, py: 0.3, borderRadius: 99, bgcolor: '#E8F5E9' }}>
-                      <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: '#238B32' }} />
-                      <Typography variant="caption" sx={{ fontWeight: 700, color: '#17472D' }}>En ligne</Typography>
-                    </Box>
-                  ) : (
-                    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 1, py: 0.3, borderRadius: 99, bgcolor: '#F1F3F2' }}>
-                      <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: '#9E9E9E' }} />
-                      <Typography variant="caption" sx={{ fontWeight: 600, color: '#616161' }}>
-                        Hors ligne
-                        {(user.last_seen || user.last_login) ? ` (${new Date(user.last_seen || user.last_login).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})` : ''}
-                      </Typography>
-                    </Box>
-                  )}
-                </Box>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', mb: 1.5 }}>
+                    <Chip
+                      label={roleBadge.label}
+                      size="small"
+                      sx={{
+                        bgcolor: roleBadge.bg,
+                        color: roleBadge.color,
+                        fontWeight: 600,
+                        fontSize: '0.75rem',
+                        height: 24,
+                        borderRadius: '8px',
+                      }}
+                    />
+                    <Chip
+                      label={user.is_active ? 'Actif' : 'Inactif'}
+                      size="small"
+                      sx={{
+                        bgcolor: user.is_active ? UI_COLORS.lightGreen : '#FDECEC',
+                        color: user.is_active ? UI_COLORS.primary : '#C62828',
+                        fontWeight: 600,
+                        fontSize: '0.75rem',
+                        height: 24,
+                        borderRadius: '8px',
+                      }}
+                    />
+                  </Box>
 
-                {user.role === 'commercial' && (
-                  <Box sx={{ mb: 1.25 }}>
-                    <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mb: 0.25 }}>
-                      {userQuartiers.length > 0 ? userQuartiers.map(q => (
-                        <Chip key={q} label={q} size="small" variant="outlined" sx={{ fontWeight: 600, fontSize: '0.7rem' }} />
-                      )) : <Typography variant="caption" sx={{ fontWeight: 600 }}>Aucun quartier</Typography>}
-                    </Box>
-                    <Typography variant="caption" sx={{ color: COLORS.textSecondary }}>
-                      {user.visibility_mode === 'all_filtered' ? 'Tout voir + filtres' : 'Son périmètre uniquement'}
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1.25, borderTop: `1px solid ${UI_COLORS.border}` }}>
+                    <Typography variant="caption" sx={{ color: UI_COLORS.textSecondary }}>
+                      {user.phone || '—'}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: UI_COLORS.textSecondary }}>
+                      {formatLastLogin(user)}
                     </Typography>
                   </Box>
-                )}
-
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1, borderTop: `1px solid ${COLORS.border}` }}>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: COLORS.textSecondary, display: 'block' }}>{user.phone}</Typography>
-                    <Typography variant="caption" sx={{ color: COLORS.textSecondary }}>Créé le {new Date(user.created_at).toLocaleDateString('fr-FR')}</Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', gap: 0.5 }}>
-                    <IconButton size="small" onClick={() => openEdit(user)} sx={{ color: '#0288d1' }}><Pencil size={15} /></IconButton>
-                    {(user.role === 'gestionnaire' || user.role === 'livreur' || user.role === 'commercial') && (
-                      <IconButton size="small" onClick={() => openPermissions(user)} sx={{ color: COLORS.primaryGreen }}><Shield size={15} /></IconButton>
-                    )}
-                    <IconButton size="small" onClick={() => toggleMutation.mutate(user.id)} sx={{ color: user.is_active ? '#ed6c02' : COLORS.primaryGreen }}><Power size={15} /></IconButton>
-                    <IconButton size="small" onClick={() => { if (window.confirm('Supprimer cet utilisateur?')) deleteMutation.mutate(user.id) }} color="error"><Trash2 size={15} /></IconButton>
-                  </Box>
-                </Box>
-              </CardContent>
-            </Card>
-          )
-        })}
+                </CardContent>
+              </Card>
+            )
+          })
+        )}
       </Box>
+
+      {/* Three-dot Actions Menu */}
+      <Menu
+        anchorEl={actionMenu.anchorEl}
+        open={Boolean(actionMenu.anchorEl)}
+        onClose={handleCloseActionMenu}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        PaperProps={{
+          elevation: 0,
+          sx: {
+            mt: 0.5,
+            minWidth: 200,
+            borderRadius: '12px',
+            border: `1px solid ${UI_COLORS.border}`,
+            boxShadow: '0 8px 24px rgba(16, 24, 40, 0.08)',
+          },
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            const target = actionMenu.user
+            handleCloseActionMenu()
+            if (target) openEdit(target)
+          }}
+        >
+          <ListItemIcon>
+            <Pencil size={16} color={UI_COLORS.textPrimary} />
+          </ListItemIcon>
+          <ListItemText primary="Modifier" primaryTypographyProps={{ fontSize: '0.875rem', color: UI_COLORS.textPrimary }} />
+        </MenuItem>
+
+        {actionMenu.user && (actionMenu.user.role === 'gestionnaire' || actionMenu.user.role === 'livreur' || actionMenu.user.role === 'commercial') && (
+          <MenuItem
+            onClick={() => {
+              const target = actionMenu.user
+              handleCloseActionMenu()
+              if (target) openPermissions(target)
+            }}
+          >
+            <ListItemIcon>
+              <Shield size={16} color={UI_COLORS.primary} />
+            </ListItemIcon>
+            <ListItemText primary="Gérer les permissions" primaryTypographyProps={{ fontSize: '0.875rem', color: UI_COLORS.textPrimary }} />
+          </MenuItem>
+        )}
+
+        <MenuItem
+          onClick={() => {
+            const target = actionMenu.user
+            handleCloseActionMenu()
+            if (target) toggleMutation.mutate(target.id)
+          }}
+        >
+          <ListItemIcon>
+            <Power size={16} color={actionMenu.user?.is_active ? '#D96B00' : UI_COLORS.primary} />
+          </ListItemIcon>
+          <ListItemText
+            primary={actionMenu.user?.is_active ? 'Désactiver' : 'Activer'}
+            primaryTypographyProps={{ fontSize: '0.875rem', color: UI_COLORS.textPrimary }}
+          />
+        </MenuItem>
+
+        <Divider sx={{ my: 0.5, borderColor: UI_COLORS.border }} />
+
+        <MenuItem
+          onClick={() => {
+            const target = actionMenu.user
+            handleCloseActionMenu()
+            if (target && window.confirm('Supprimer cet utilisateur?')) {
+              deleteMutation.mutate(target.id)
+            }
+          }}
+        >
+          <ListItemIcon>
+            <Trash2 size={16} color="#C62828" />
+          </ListItemIcon>
+          <ListItemText primary="Supprimer" primaryTypographyProps={{ fontSize: '0.875rem', color: '#C62828' }} />
+        </MenuItem>
+      </Menu>
 
       <Dialog open={geoDialogOpen} onClose={() => setGeoDialogOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle>Gestion des villes et quartiers</DialogTitle>

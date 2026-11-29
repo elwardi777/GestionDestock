@@ -12,7 +12,7 @@ from app.api.routes import (
     auth, users, permissions, products, categories,
     stock, orders, deliveries, promotions, finance,
     reports, notifications, settings as settings_router,
-    audit, dashboard, clients
+    audit, dashboard, clients, search
 )
 from app.middleware.logging import LoggingMiddleware
 from app.ws import router as ws_router
@@ -85,6 +85,7 @@ app.include_router(settings_router.router, prefix="/api/settings", tags=["Settin
 app.include_router(audit.router, prefix="/api/audit", tags=["Audit"])
 app.include_router(dashboard.router, prefix="/api/dashboard", tags=["Dashboard"])
 app.include_router(clients.router, prefix="/api/clients", tags=["Clients"])
+app.include_router(search.router, prefix="/api/search", tags=["Search"])
 
 
 # WebSocket

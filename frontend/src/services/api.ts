@@ -195,3 +195,7 @@ export const clientsApi = {
   deleteNeed: (clientId: string, needId: string) =>
     api.delete(`/clients/${clientId}/needs/${needId}`),
 }
+
+export const searchApi = {
+  query: (q: string, limit = 5) => api.get('/search', { params: { q, limit } }),
+}

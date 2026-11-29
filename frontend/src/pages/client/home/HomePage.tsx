@@ -78,7 +78,7 @@ const HomePage: React.FC = () => {
         </div>
 
         <div className="shell hero-cinematic-inner">
-          <div className="hero-cinematic-content">
+          <div className="hero-cinematic-content" style={{ transform: 'translateY(-30px)' }}>
             <p className="hero-cinematic-eyebrow dfl-stagger-1">
               <Leaf size={13} />
               Du marché à votre table

@@ -1,7 +1,11 @@
 from fastapi import APIRouter, Depends
 from app.database.connection import get_database
 from app.core.jwt import require_permission
-from datetime import datetime, timezone, timedelta
+from app.utils.finance_service import (
+    get_daily_revenue_chart,
+    get_delivered_revenue_summary,
+    get_period_start,
+)
 
 router = APIRouter()
 
@@ -12,25 +16,8 @@ async def get_finance_summary(
     current_user=Depends(require_permission("finance", "view")),
     db=Depends(get_database)
 ):
-    now = datetime.now(timezone.utc)
-    if period == "today":
-        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    elif period == "week":
-        start = now - timedelta(days=7)
-    elif period == "month":
-        start = now - timedelta(days=30)
-    elif period == "year":
-        start = now - timedelta(days=365)
-    else:
-        start = now - timedelta(days=30)
-    
-    pipeline = [
-        {"$match": {"status": "livree", "created_at": {"$gte": start}}},
-        {"$group": {"_id": None, "revenue": {"$sum": "$total"}, "count": {"$sum": 1}}}
-    ]
-    revenue_result = await db.orders.aggregate(pipeline).to_list(1)
-    revenue = revenue_result[0]["revenue"] if revenue_result else 0
-    order_count = revenue_result[0]["count"] if revenue_result else 0
+    start = get_period_start(period)
+    revenue, order_count = await get_delivered_revenue_summary(db, start)
     
     cost_pipeline = [
         {"$match": {"type": "in", "created_at": {"$gte": start}, "unit_cost": {"$exists": True, "$ne": None}}},
@@ -57,18 +44,7 @@ async def get_revenue_chart(
     current_user=Depends(require_permission("finance", "view")),
     db=Depends(get_database)
 ):
-    start = datetime.now(timezone.utc) - timedelta(days=days)
-    pipeline = [
-        {"$match": {"status": "livree", "created_at": {"$gte": start}}},
-        {"$group": {
-            "_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$created_at"}},
-            "revenue": {"$sum": "$total"},
-            "orders": {"$sum": 1}
-        }},
-        {"$sort": {"_id": 1}}
-    ]
-    result = await db.orders.aggregate(pipeline).to_list(100)
-    return [{"date": r["_id"], "revenue": r["revenue"], "orders": r["orders"]} for r in result]
+    return await get_daily_revenue_chart(db, days)
 
 
 @router.get("/top-products")

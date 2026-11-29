@@ -12,6 +12,8 @@ import {
   Avatar,
   IconButton,
   Tooltip,
+  useTheme,
+  useMediaQuery,
 } from '@mui/material'
 import {
   LayoutDashboard,
@@ -101,8 +103,18 @@ interface Props {
 const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onToggleCollapse }) => {
   const navigate = useNavigate()
   const location = useLocation()
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
   const { user, hasPermission, logout } = useAuth()
   const [logoHovered, setLogoHovered] = useState(false)
+
+  const handleToggleOrClose = () => {
+    if (isMobile) {
+      onClose()
+    } else {
+      onToggleCollapse()
+    }
+  }
 
   const isActive = (path: string) => {
     if (path === '/admin') return location.pathname === '/admin'
@@ -188,7 +200,7 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
               }}
             />
             <IconButton
-              onClick={onToggleCollapse}
+              onClick={handleToggleOrClose}
               aria-label="Déplier le menu"
               sx={{
                 position: 'absolute',
@@ -263,7 +275,7 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
             </Box>
             <Tooltip title="Réduire le menu" placement="right">
               <IconButton
-                onClick={onToggleCollapse}
+                onClick={handleToggleOrClose}
                 size="small"
                 aria-label="Réduire le menu"
                 sx={{

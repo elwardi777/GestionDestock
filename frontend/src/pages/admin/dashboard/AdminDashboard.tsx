@@ -40,6 +40,7 @@ import { API_URL, dashboardApi, financeApi, productsApi } from '../../../service
 import { COLORS } from '../../../theme/theme'
 import { Product } from '../../../types'
 import { useLiveSync } from '../../../ws'
+import { formatCurrency } from '../../../utils/currency'
 
 type ChartPeriod = 7 | 30 | 365
 
@@ -60,9 +61,6 @@ interface TopProductRow {
   total_qty: number
   total_revenue: number
 }
-
-const formatCurrency = (val: number) =>
-  `${val.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} DH`
 
 const formatShortDate = (dateStr: string, days: ChartPeriod) => {
   const parsed = new Date(dateStr)
@@ -260,12 +258,25 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {/* KPI Cards Grid */}
-      <Grid container spacing={2.25} sx={{ mb: 3.25 }}>
+      <Box
+        className="dashboard-stats-grid"
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: 'repeat(2, minmax(0, 1fr))',
+            md: 'repeat(3, minmax(0, 1fr))',
+            lg: 'repeat(4, minmax(0, 1fr))',
+          },
+          gap: { xs: '12px', sm: '18px' },
+          mb: 3.25,
+          alignItems: 'stretch',
+        }}
+      >
         {kpis.map((kpi, idx) => (
-          <Grid item xs={12} sm={6} md={4} lg={3} key={idx}>
+          <Box key={idx} sx={{ minWidth: 0, display: 'flex', '& > *': { width: '100%' } }}>
             {statsLoading ? (
-              <Card>
-                <CardContent sx={{ p: 2.5 }}>
+              <Card sx={{ width: '100%', borderRadius: '14px' }}>
+                <CardContent sx={{ p: { xs: 1.75, sm: 2.5 } }}>
                   <Skeleton variant="text" width="55%" height={18} />
                   <Skeleton variant="text" width="45%" height={40} sx={{ my: 0.75 }} />
                   <Skeleton variant="text" width="65%" height={16} />
@@ -274,9 +285,9 @@ const AdminDashboard: React.FC = () => {
             ) : (
               <KpiCard {...kpi} />
             )}
-          </Grid>
+          </Box>
         ))}
-      </Grid>
+      </Box>
 
       {/* Analytics Section */}
       <Grid container spacing={2.5}>

@@ -19,6 +19,7 @@ import ProductDetailPage from './pages/client/products/ProductDetailPage'
 import CartPage from './pages/client/cart/CartPage'
 import CheckoutPage from './pages/client/checkout/CheckoutPage'
 import ClientProfilePage from './pages/client/profile/ClientProfilePage'
+import ClientFavorisPage from './pages/client/favorites/ClientFavorisPage'
 import ClientOrdersPage from './pages/client/orders/ClientOrdersPage'
 
 // Admin pages
@@ -119,6 +120,11 @@ const App: React.FC = () => {
         <Route path="mes-commandes" element={
           <ProtectedRoute roles={['client']}>
             <ClientOrdersPage />
+          </ProtectedRoute>
+        } />
+        <Route path="favoris" element={
+          <ProtectedRoute roles={['client']}>
+            <ClientFavorisPage />
           </ProtectedRoute>
         } />
       </Route>

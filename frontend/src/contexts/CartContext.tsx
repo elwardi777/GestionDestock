@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react'
 import { CartItem, Product } from '../types'
+import { useAuth } from './AuthContext'
 
 interface CartContextType {
   items: CartItem[]
@@ -18,9 +19,12 @@ const CART_STORAGE_KEY = 'dfl_fresh_cart'
 const CartContext = createContext<CartContextType | null>(null)
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth()
+  const storageKey = `${CART_STORAGE_KEY}_${user?.id || 'guest'}`
+
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY)
+      const saved = localStorage.getItem(storageKey)
       return saved ? JSON.parse(saved) : []
     } catch {
       return []
@@ -28,13 +32,23 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   })
   const [drawerOpen, setDrawerOpen] = useState(false)
 
+  // Reload cart when authenticated user changes
   useEffect(() => {
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
+      const saved = localStorage.getItem(storageKey)
+      setItems(saved ? JSON.parse(saved) : [])
+    } catch {
+      setItems([])
+    }
+  }, [storageKey])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(items))
     } catch {
       // Ignore storage quota errors
     }
-  }, [items])
+  }, [items, storageKey])
 
   const openDrawer = useCallback(() => setDrawerOpen(true), [])
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
@@ -69,8 +83,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCart = useCallback(() => setItems([]), [])
 
-  const totalItems = items.reduce((sum, i) => sum + i.quantity, 0)
-  const totalPrice = items.reduce((sum, i) => sum + i.quantity * i.product.selling_price, 0)
+  const totalItems = items.reduce((sum, i) => sum + Number(i.quantity || 0), 0)
+  const rawTotal = items.reduce((sum, i) => sum + Number(i.quantity || 0) * Number(i.product.selling_price || 0), 0)
+  const totalPrice = Math.round(rawTotal * 100) / 100
 
   return (
     <CartContext.Provider

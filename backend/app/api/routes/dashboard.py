@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from app.database.connection import get_database
 from app.core.jwt import require_permission
-from datetime import datetime, timezone, timedelta
+from app.utils.finance_service import get_delivered_revenue_summary, get_period_start
 
 router = APIRouter()
 
@@ -11,15 +11,8 @@ async def get_dashboard_stats(
     current_user=Depends(require_permission("dashboard", "view")),
     db=Depends(get_database)
 ):
-    now = datetime.now(timezone.utc)
-    month_start = now - timedelta(days=30)
-    
-    rev_pipeline = [
-        {"$match": {"status": "livree", "created_at": {"$gte": month_start}}},
-        {"$group": {"_id": None, "total": {"$sum": "$total"}}}
-    ]
-    rev_result = await db.orders.aggregate(rev_pipeline).to_list(1)
-    monthly_revenue = rev_result[0]["total"] if rev_result else 0
+    month_start = get_period_start("30d")
+    monthly_revenue, _ = await get_delivered_revenue_summary(db, month_start)
     
     total_orders = await db.orders.count_documents({"created_at": {"$gte": month_start}})
     active_clients = await db.users.count_documents({"role": "client", "is_active": True})

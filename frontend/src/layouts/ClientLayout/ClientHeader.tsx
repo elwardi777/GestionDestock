@@ -15,6 +15,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { API_URL, categoriesApi } from '../../services/api'
 import { Category } from '../../types'
 import { COLORS } from '../../theme/theme'
+import ClientGlobalSearch from './ClientGlobalSearch'
 
 const STORE_CATEGORY_ASSETS: Record<string, string> = {
   fruits: '/store-assets/fruits.webp',
@@ -42,7 +43,7 @@ const ClientHeader: React.FC = () => {
   const { user, logout } = useAuth()
   const [searchQuery, setSearchQuery] = useState('')
   const [menuKey, setMenuKey] = useState<string | null>(null)
-  const [accountAnchor, setAccountAnchor] = useState<null | HTMLElement>(null)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [deliveryCity, setDeliveryCity] = useState(() => localStorage.getItem('dfl_city') || 'Casablanca')
   const [cityDialogOpen, setCityDialogOpen] = useState(false)
   const [announcementVisible, setAnnouncementVisible] = useState(
@@ -50,6 +51,7 @@ const ClientHeader: React.FC = () => {
   )
   const [announcementClosing, setAnnouncementClosing] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const accountRef = useRef<HTMLDivElement>(null)
   const closeTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -75,15 +77,26 @@ const ClientHeader: React.FC = () => {
       if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
         setMenuKey(null)
       }
+      if (event.target instanceof Node && !accountRef.current?.contains(event.target)) {
+        setAccountOpen(false)
+      }
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuKey(null)
+      if (event.key === 'Escape') {
+        setMenuKey(null)
+        setAccountOpen(false)
+      }
+    }
+    const onScroll = () => {
+      setAccountOpen(false)
     }
     document.addEventListener('mousedown', outside)
     document.addEventListener('keydown', escape)
+    window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       document.removeEventListener('mousedown', outside)
       document.removeEventListener('keydown', escape)
+      window.removeEventListener('scroll', onScroll)
     }
   }, [])
 
@@ -156,46 +169,43 @@ const ClientHeader: React.FC = () => {
       <header className="site-header">
         <div className="shell header-main">
           <div className="sf-brand" onClick={() => navigate('/')} aria-label="DFL Fresh — Accueil">
-            <Box className="sf-brand-logo-wrap">
+            <Box className="sf-brand-logo-wrap" sx={{ bgcolor: 'transparent', boxShadow: 'none', borderRadius: '999px' }}>
               <Box
                 component="img"
                 src="/logo.png"
                 alt="DFL Fresh"
                 className="sf-brand-logo"
-                sx={{ height: { xs: 46, md: 56 }, width: 'auto', objectFit: 'contain' }}
+                sx={{
+                  height: { xs: 54, md: 66 },
+                  width: 'auto',
+                  objectFit: 'contain',
+                  display: 'block',
+                  borderRadius: '999px',
+                  filter: 'drop-shadow(0 3px 10px rgba(8, 122, 61, 0.22))',
+                  transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease',
+                  '&:hover': {
+                    transform: 'scale(1.05)',
+                    filter: 'drop-shadow(0 5px 16px rgba(34, 197, 94, 0.38))',
+                  },
+                  '@media (prefers-reduced-motion: reduce)': {
+                    transition: 'none',
+                  },
+                }}
               />
             </Box>
           </div>
 
-          <button type="button" className="delivery-button" onClick={() => setCityDialogOpen(true)}>
-            <MapPin size={20} />
-            <div>
-              <small>Votre livraison</small>
-              <strong>
-                {deliveryCity} <ChevronDown size={12} />
-              </strong>
-            </div>
-          </button>
-
-          <form className="search-form" role="search" onSubmit={handleSearch}>
-            <input
-              aria-label="Rechercher des produits"
-              placeholder="Que recherchez-vous aujourd'hui ?"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <button type="submit" className="search-submit" aria-label="Rechercher">
-              <Search size={18} />
-            </button>
-          </form>
+          <ClientGlobalSearch categories={megaCats} />
 
           <div className="header-actions">
             {user ? (
-              <>
+              <Box ref={accountRef} sx={{ position: 'relative' }}>
                 <button
                   type="button"
                   className="account-button"
-                  onClick={(e) => setAccountAnchor(e.currentTarget)}
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setAccountOpen((prev) => !prev)}
                 >
                   <UserRound size={22} strokeWidth={1.6} />
                   <div>
@@ -205,54 +215,126 @@ const ClientHeader: React.FC = () => {
                   <ChevronDown size={14} />
                 </button>
 
-                <Menu
-                  anchorEl={accountAnchor}
-                  open={Boolean(accountAnchor)}
-                  onClose={() => setAccountAnchor(null)}
-                  transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-                  anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-                  PaperProps={{ sx: { minWidth: 220, mt: 1, borderRadius: 2 } }}
-                >
-                  <Box sx={{ px: 2, py: 1.25 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
-                      {user.full_name}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: COLORS.textSecondary }} noWrap>
-                      {user.email}
-                    </Typography>
+                {accountOpen && (
+                  <Box
+                    role="menu"
+                    sx={{
+                      position: 'absolute',
+                      top: 'calc(100% + 12px)',
+                      right: 0,
+                      width: { xs: 'min(320px, calc(100vw - 24px))', sm: 350 },
+                      bgcolor: '#FFFFFF',
+                      borderRadius: '22px',
+                      border: '1px solid #E5EBE7',
+                      boxShadow: '0 16px 40px rgba(6, 78, 50, 0.14)',
+                      zIndex: 1400,
+                      overflow: 'visible',
+                      animation: 'dflAccountDrop 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+                      '@keyframes dflAccountDrop': {
+                        from: { opacity: 0, transform: 'translateY(-6px)' },
+                        to: { opacity: 1, transform: 'translateY(0)' },
+                      },
+                    }}
+                  >
+                    {/* Pointer */}
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        top: -6,
+                        right: 22,
+                        width: 12,
+                        height: 12,
+                        bgcolor: '#E8F5EC',
+                        borderLeft: '1px solid #E5EBE7',
+                        borderTop: '1px solid #E5EBE7',
+                        transform: 'rotate(45deg)',
+                      }}
+                    />
+
+                    {/* User Info Header */}
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1.5,
+                        px: 2.25,
+                        py: 1.75,
+                        bgcolor: '#E8F5EC',
+                        borderTopLeftRadius: '22px',
+                        borderTopRightRadius: '22px',
+                        borderBottom: '1px solid #E5EBE7',
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: '50%',
+                          bgcolor: '#087A3D',
+                          color: '#FFFFFF',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 700,
+                          fontSize: '1rem',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {user.full_name?.charAt(0).toUpperCase()}
+                      </Box>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#172B24', lineHeight: 1.3 }} noWrap>
+                          {user.full_name}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: '#718078', display: 'block', lineHeight: 1.3 }} noWrap>
+                          {user.email}
+                        </Typography>
+                      </Box>
+                    </Box>
+
+                    {/* Menu Items */}
+                    <Box sx={{ p: 1 }}>
+                      {user.role === 'client' ? (
+                        <MenuItem
+                          onClick={() => { setAccountOpen(false); navigate('/profil') }}
+                          sx={{ borderRadius: '12px', py: 1.1, color: '#064E32', fontWeight: 600, fontSize: '0.9rem', '&:hover': { bgcolor: '#E8F5EC' } }}
+                        >
+                          <ListItemIcon sx={{ minWidth: 34, color: '#087A3D' }}><UserRound size={17} /></ListItemIcon>
+                          Mon Profil
+                        </MenuItem>
+                      ) : user.role === 'livreur' ? (
+                        <MenuItem
+                          onClick={() => { setAccountOpen(false); navigate('/delivery') }}
+                          sx={{ borderRadius: '12px', py: 1.1, color: '#064E32', fontWeight: 600, fontSize: '0.9rem', '&:hover': { bgcolor: '#E8F5EC' } }}
+                        >
+                          <ListItemIcon sx={{ minWidth: 34, color: '#087A3D' }}><Truck size={17} /></ListItemIcon>
+                          Mes Livraisons
+                        </MenuItem>
+                      ) : (
+                        <MenuItem
+                          onClick={() => { setAccountOpen(false); navigate('/admin') }}
+                          sx={{ borderRadius: '12px', py: 1.1, color: '#064E32', fontWeight: 600, fontSize: '0.9rem', '&:hover': { bgcolor: '#E8F5EC' } }}
+                        >
+                          <ListItemIcon sx={{ minWidth: 34, color: '#087A3D' }}><LayoutDashboard size={17} /></ListItemIcon>
+                          Tableau de bord
+                        </MenuItem>
+                      )}
+
+                      <Divider sx={{ my: 0.75, borderColor: '#E5EBE7' }} />
+
+                      <MenuItem
+                        onClick={() => { setAccountOpen(false); handleLogout() }}
+                        sx={{ borderRadius: '12px', py: 1.1, color: '#C62828', fontWeight: 600, fontSize: '0.9rem', '&:hover': { bgcolor: '#FDECEC' } }}
+                      >
+                        <ListItemIcon sx={{ minWidth: 34, color: '#C62828' }}>
+                          <LogOut size={17} />
+                        </ListItemIcon>
+                        Déconnexion
+                      </MenuItem>
+                    </Box>
                   </Box>
-                  <Divider />
-                  {user.role === 'client' ? (
-                    [
-                      <MenuItem key="profile" onClick={() => { setAccountAnchor(null); navigate('/profil') }}>
-                        <ListItemIcon><UserRound size={16} /></ListItemIcon>
-                        Mon Profil
-                      </MenuItem>,
-                      <MenuItem key="orders" onClick={() => { setAccountAnchor(null); navigate('/mes-commandes') }}>
-                        <ListItemIcon><Package size={16} /></ListItemIcon>
-                        Mes Commandes
-                      </MenuItem>,
-                    ]
-                  ) : user.role === 'livreur' ? (
-                    <MenuItem onClick={() => { setAccountAnchor(null); navigate('/delivery') }}>
-                      <ListItemIcon><Truck size={16} /></ListItemIcon>
-                      Mes Livraisons
-                    </MenuItem>
-                  ) : (
-                    <MenuItem onClick={() => { setAccountAnchor(null); navigate('/admin') }}>
-                      <ListItemIcon><LayoutDashboard size={16} /></ListItemIcon>
-                      Tableau de bord
-                    </MenuItem>
-                  )}
-                  <Divider />
-                  <MenuItem onClick={handleLogout} sx={{ color: COLORS.error }}>
-                    <ListItemIcon sx={{ color: COLORS.error }}>
-                      <LogOut size={16} />
-                    </ListItemIcon>
-                    Déconnexion
-                  </MenuItem>
-                </Menu>
-              </>
+                )}
+              </Box>
             ) : (
               <Link to="/login" className="account-button">
                 <UserRound size={22} strokeWidth={1.6} />
