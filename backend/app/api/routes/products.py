@@ -180,6 +180,10 @@ async def list_products(
         p_dict = _normalize_product_images(serialize_doc(p))
         if not show_purchase_price:
             p_dict.pop("purchase_price", None)
+        p_dict["unit"] = "kg"
+        p_dict["kg_per_unit"] = float(p.get("kg_per_unit") or 0)
+        p_dict["quantity_kg"] = float(p.get("quantity", 0) or 0)
+        p_dict["quantity_caisse"] = (p_dict["quantity_kg"] / p_dict["kg_per_unit"]) if p_dict["kg_per_unit"] > 0 else None
         p_dict["stock_status"] = get_stock_status(p.get("quantity", 0), p.get("stock_threshold", 5))
         if p.get("category_id"):
             try:
@@ -220,6 +224,10 @@ async def list_public_products(
     for p in products:
         p_dict = _normalize_product_images(serialize_doc(p))
         p_dict.pop("purchase_price", None)
+        p_dict["unit"] = "kg"
+        p_dict["kg_per_unit"] = float(p.get("kg_per_unit") or 0)
+        p_dict["quantity_kg"] = float(p.get("quantity", 0) or 0)
+        p_dict["quantity_caisse"] = (p_dict["quantity_kg"] / p_dict["kg_per_unit"]) if p_dict["kg_per_unit"] > 0 else None
         p_dict["stock_status"] = get_stock_status(p.get("quantity", 0), p.get("stock_threshold", 5))
         result.append(p_dict)
     return {"total": total, "page": page, "limit": limit, "products": result}
@@ -241,6 +249,10 @@ async def get_product(
     p_dict = _normalize_product_images(serialize_doc(product))
     if not _can_view_purchase_price(current_user):
         p_dict.pop("purchase_price", None)
+    p_dict["unit"] = "kg"
+    p_dict["kg_per_unit"] = float(product.get("kg_per_unit") or 0)
+    p_dict["quantity_kg"] = float(product.get("quantity", 0) or 0)
+    p_dict["quantity_caisse"] = (p_dict["quantity_kg"] / p_dict["kg_per_unit"]) if p_dict["kg_per_unit"] > 0 else None
     p_dict["stock_status"] = get_stock_status(product.get("quantity", 0), product.get("stock_threshold", 5))
     if product.get("category_id"):
         try:
@@ -262,6 +274,7 @@ async def create_product(
     purchase_price: float = Form(...),
     selling_price: float = Form(...),
     unit: str = Form("kg"),
+    kg_per_unit: Optional[float] = Form(None),
     quantity: float = Form(0),
     stock_threshold: float = Form(5),
     is_active: bool = Form(True),
@@ -283,7 +296,9 @@ async def create_product(
         "category_id": category_id,
         "purchase_price": purchase_price,
         "selling_price": selling_price,
-        "unit": unit,
+        # Canonical stock unit is always kg. Caisse is only a conversion unit.
+        "unit": "kg",
+        "kg_per_unit": float(kg_per_unit) if kg_per_unit and kg_per_unit > 0 else None,
         "quantity": quantity,
         "stock_threshold": stock_threshold,
         "is_active": is_active,
@@ -316,6 +331,7 @@ async def update_product(
     purchase_price: Optional[float] = Form(None),
     selling_price: Optional[float] = Form(None),
     unit: Optional[str] = Form(None),
+    kg_per_unit: Optional[float] = Form(None),
     quantity: Optional[float] = Form(None),
     stock_threshold: Optional[float] = Form(None),
     is_active: Optional[bool] = Form(None),
@@ -333,7 +349,7 @@ async def update_product(
         raise HTTPException(status_code=404, detail="Produit introuvable")
     
     update_data = {}
-    for field in ["name_fr", "name_ar", "description", "category_id", "purchase_price", "selling_price", "unit", "quantity", "stock_threshold", "is_active", "is_visible"]:
+    for field in ["name_fr", "name_ar", "description", "category_id", "purchase_price", "selling_price", "quantity", "stock_threshold", "is_active", "is_visible"]:
         val = locals().get(field)
         if val is not None:
             update_data[field] = val
@@ -357,6 +373,13 @@ async def update_product(
         for removed_url in old_urls - new_urls:
             _delete_local_upload(removed_url)
     
+    if kg_per_unit is not None:
+        if kg_per_unit < 0:
+            raise HTTPException(status_code=400, detail="Le poids par caisse doit être positif")
+        update_data["kg_per_unit"] = float(kg_per_unit) if kg_per_unit > 0 else None
+    # All product stock quantities are maintained in kg.
+    update_data["unit"] = "kg"
+
     if "selling_price" in update_data or "purchase_price" in update_data:
         price_history = product.get("price_history", [])
         price_history.append({

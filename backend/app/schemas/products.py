@@ -20,6 +20,7 @@ class CreateProductRequest(BaseModel):
     purchase_price: float
     selling_price: float
     unit: ProductUnit = ProductUnit.KG
+    kg_per_unit: Optional[float] = None  # optional weight of one caisse, in kg
     quantity: float = 0
     stock_threshold: float = 5
     is_active: bool = True
@@ -48,6 +49,7 @@ class UpdateProductRequest(BaseModel):
     purchase_price: Optional[float] = None
     selling_price: Optional[float] = None
     unit: Optional[ProductUnit] = None
+    kg_per_unit: Optional[float] = None
     stock_threshold: Optional[float] = None
     is_active: Optional[bool] = None
     is_visible: Optional[bool] = None

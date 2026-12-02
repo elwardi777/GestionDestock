@@ -37,6 +37,10 @@ export interface Product {
   purchase_price: number
   selling_price: number
   unit: 'kg' | 'piece' | 'botte' | 'pack' | 'panier' | 'caisse'
+  /** Optional kg contained in one caisse. Stock quantity remains canonical kg. */
+  kg_per_unit?: number | null
+  quantity_kg?: number
+  quantity_caisse?: number | null
   quantity: number
   stock_threshold: number
   stock_status: 'en_stock' | 'faible' | 'rupture'

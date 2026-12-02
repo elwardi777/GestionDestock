@@ -70,6 +70,8 @@ const getProductImageUrl = (imageUrl?: string | null): string | null => {
 interface SelectedNeedItem {
   product: Product
   quantity: number
+  unit: string
+  quantityKg: number
 }
 
 interface Props {
@@ -92,6 +94,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
 
   // Per-card quantity stepper values as strings so direct typing works smoothly
   const [cardQuantities, setCardQuantities] = useState<Record<string, string>>({})
+  const [cardUnits, setCardUnits] = useState<Record<string, string>>({})
   // Confirmed selected items in cart/selection
   const [selectedItems, setSelectedItems] = useState<Record<string, SelectedNeedItem>>({})
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -174,6 +177,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
       queryClient.invalidateQueries({ queryKey: ['clients-products-catalog'] })
       setSelectedItems({})
       setCardQuantities({})
+      setCardUnits({})
       setConfirmOpen(false)
       enqueueSnackbar('Besoins du jour enregistrés avec succès', { variant: 'success' })
     },
@@ -222,6 +226,19 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
     return parsed
   }
 
+  // Pour les produits vendus en caisse, le commercial peut saisir en kg ou en caisse.
+  // Le backend reçoit toujours la quantité normalisée en kg.
+  const getCardUnit = (product: Product): string =>
+    cardUnits[product.id] || 'kg'
+
+  const getKgPerUnit = (product: Product): number => {
+    const factor = Number((product as any).kg_per_unit ?? 1)
+    return Number.isFinite(factor) && factor > 0 ? factor : 1
+  }
+
+  const getQuantityKg = (product: Product, quantity = getCardQty(product), unit = getCardUnit(product)): number =>
+    Number((quantity * (unit === 'caisse' ? getKgPerUnit(product) : 1)).toFixed(3))
+
   const handleQtyTextChange = (product: Product, rawValue: string) => {
     const normalized = rawValue.replace(',', '.')
     if (normalized === '' || /^\d*\.?\d*$/.test(normalized)) {
@@ -251,15 +268,17 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
       enqueueSnackbar(`Quantité invalide pour ${product.name_fr}`, { variant: 'error' })
       return
     }
+    const unit = getCardUnit(product)
+    const quantityKg = getQuantityKg(product, qty, unit)
     setSelectedItems((prev) => ({
       ...prev,
-      [product.id]: { product, quantity: qty },
+      [product.id]: { product, quantity: qty, unit, quantityKg },
     }))
-    const needsProcurement = qty > (product.quantity || 0)
+    const needsProcurement = quantityKg > (product.quantity || 0)
     enqueueSnackbar(
       needsProcurement
-        ? `${qty} ${product.unit} de ${product.name_fr} ajouté(s) (à approvisionner)`
-        : `${qty} ${product.unit} de ${product.name_fr} ajouté(s)`,
+        ? `${qty} ${unit} (${quantityKg} kg) de ${product.name_fr} ajouté(s) (à approvisionner)`
+        : `${qty} ${unit} de ${product.name_fr} ajouté(s)`,
       { variant: 'success' }
     )
   }
@@ -275,15 +294,18 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
   const selectedList = useMemo(() => Object.values(selectedItems), [selectedItems])
 
   const summary = useMemo(() => {
-    let totalQty = 0
+    let totalQtyKg = 0
     let totalValue = 0
     for (const item of selectedList) {
-      totalQty += item.quantity
-      totalValue += item.quantity * (Number(item.product.selling_price) || 0)
+      const sellingPrice = Number(item.product.selling_price) || 0
+      // selling_price is always expressed per kg in the new product model.
+      const pricePerKg = sellingPrice
+      totalQtyKg += item.quantityKg
+      totalValue += item.quantityKg * pricePerKg
     }
     return {
       count: selectedList.length,
-      totalQty: Number(totalQty.toFixed(2)),
+      totalQty: Number(totalQtyKg.toFixed(2)),
       totalValue: Number(totalValue.toFixed(2)),
     }
   }, [selectedList])
@@ -295,8 +317,11 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
       items: selectedList.map((d) => ({
         product_id: d.product.id,
         produit: d.product.name_fr,
-        quantite_kg: d.quantity,
-        unit: d.product.unit,
+        quantite_kg: d.quantityKg,
+        unit: 'kg',
+        quantity_requested: d.quantity,
+        unit_requested: d.unit,
+        kg_per_unit_snapshot: getKgPerUnit(d.product),
         status: 'EN_ATTENTE_ACHAT',
       })),
     })
@@ -305,6 +330,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
   const handleCloseMain = () => {
     setSelectedItems({})
     setCardQuantities({})
+    setCardUnits({})
     setConfirmOpen(false)
     setSearch('')
     setCategoryFilter('')
@@ -618,7 +644,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
               {selectedList.map((item) => (
                 <Chip
                   key={item.product.id}
-                  label={`${item.product.name_fr} : ${item.quantity} ${item.product.unit}`}
+                  label={`${item.product.name_fr} : ${item.quantity} ${item.unit} (${item.quantityKg} kg)`}
                   onDelete={() => handleRemoveSelected(item.product.id)}
                   size="small"
                   sx={{
@@ -728,37 +754,56 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                           </Typography>
                           {typeof product.selling_price === 'number' && (
                             <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#218C35', whiteSpace: 'nowrap' }}>
-                              {product.selling_price.toFixed(2)} DH
+                              {product.selling_price.toFixed(2)} DH / kg
                             </Typography>
                           )}
                         </Box>
 
                         <Typography variant="caption" sx={{ color: '#78847C', mb: 1 }}>
-                          Unité : <strong>{product.unit}</strong>
+                          Unité principale : <strong>kg</strong>
                         </Typography>
 
                         {/* Stock Indicator */}
                         <Box sx={{ mb: 1.5 }}>
                           {isOut ? (
                             <Chip
-                              label={`Rupture de stock : 0 ${product.unit}`}
+                              label={`Rupture de stock : 0 ${'kg'}`}
                               size="small"
                               sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 700, fontSize: '0.7rem' }}
                             />
                           ) : isLow ? (
                             <Chip
-                              label={`Stock faible : ${product.quantity} ${product.unit}`}
+                              label={`Stock faible : ${product.quantity} ${'kg'}`}
                               size="small"
                               sx={{ bgcolor: '#FFF4E5', color: '#B45309', fontWeight: 700, fontSize: '0.7rem' }}
                             />
                           ) : (
                             <Chip
-                              label={`Stock disponible : ${product.quantity} ${product.unit}`}
+                              label={`Stock disponible : ${product.quantity} ${'kg'}`}
                               size="small"
                               sx={{ bgcolor: '#E8F5E9', color: '#174B32', fontWeight: 700, fontSize: '0.7rem' }}
                             />
                           )}
                         </Box>
+                        {Number((product as any).kg_per_unit || 0) > 0 && (
+                          <Typography variant="caption" sx={{ color: '#78847C', mb: 1, display: 'block' }}>
+                            Équivalent : {(Number(product.quantity || 0) / Number((product as any).kg_per_unit)).toFixed(2)} caisses
+                          </Typography>
+                        )}
+
+                        {Number((product as any).kg_per_unit || 0) > 0 && (
+                          <FormControl size="small" fullWidth sx={{ mb: 1 }}>
+                            <InputLabel>Unité demandée</InputLabel>
+                            <Select
+                              value={getCardUnit(product)}
+                              label="Unité demandée"
+                              onChange={(e) => setCardUnits((prev) => ({ ...prev, [product.id]: e.target.value }))}
+                            >
+                              <MenuItem value="kg">Kilogramme (kg)</MenuItem>
+                              <MenuItem value="caisse">Caisse ({getKgPerUnit(product)} kg)</MenuItem>
+                            </Select>
+                          </FormControl>
+                        )}
 
                         {/* Quantity Stepper */}
                         <Box
@@ -798,7 +843,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                               }}
                             />
                             <Typography variant="caption" sx={{ color: '#78847C', fontWeight: 600 }}>
-                              {product.unit}
+                              {getCardUnit(product)}
                             </Typography>
                           </Box>
                           <IconButton
@@ -873,17 +918,28 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                           {product.name_fr}
                         </Typography>
                         <Typography variant="caption" sx={{ color: '#78847C', display: 'block' }}>
-                          {product.category_name || 'Catalogue'} • Stock : <strong>{product.quantity} {product.unit}</strong>
+                          {product.category_name || 'Catalogue'} • Stock : <strong>{Number(product.quantity || 0).toFixed(2)} kg</strong>{Number((product as any).kg_per_unit || 0) > 0 ? ` • ${(Number(product.quantity || 0) / Number((product as any).kg_per_unit)).toFixed(2)} caisses` : ''}
                         </Typography>
                         {typeof product.selling_price === 'number' && (
                           <Typography variant="caption" sx={{ color: '#218C35', fontWeight: 700 }}>
-                            {product.selling_price.toFixed(2)} DH / {product.unit}
+                            {product.selling_price.toFixed(2)} DH / kg
                           </Typography>
                         )}
                       </Box>
                     </Box>
 
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      {Number((product as any).kg_per_unit || 0) > 0 && (
+                        <FormControl size="small" sx={{ minWidth: 120 }}>
+                          <Select
+                            value={getCardUnit(product)}
+                            onChange={(e) => setCardUnits((prev) => ({ ...prev, [product.id]: e.target.value }))}
+                          >
+                            <MenuItem value="kg">kg</MenuItem>
+                            <MenuItem value="caisse">caisse</MenuItem>
+                          </Select>
+                        </FormControl>
+                      )}
                       <Box sx={{ display: 'flex', alignItems: 'center', border: '1px solid #E3EAE5', borderRadius: '8px', px: 0.5 }}>
                         <IconButton size="small" disabled={currentQty <= 0.5} onClick={() => updateCardQty(product, currentQty - 1)}>
                           <Minus size={14} />
@@ -901,7 +957,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                           }}
                         />
                         <Typography variant="caption" sx={{ color: '#78847C', pr: 0.75, fontWeight: 600 }}>
-                          {product.unit}
+                          {getCardUnit(product)}
                         </Typography>
                         <IconButton size="small" onClick={() => updateCardQty(product, currentQty + 1)}>
                           <Plus size={14} />
@@ -966,7 +1022,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                 {summary.count} produit{summary.count > 1 ? 's' : ''} sélectionné{summary.count > 1 ? 's' : ''}
               </Typography>
               <Typography variant="caption" sx={{ color: '#78847C' }}>
-                Quantité totale : <strong>{summary.totalQty}</strong> • Valeur estimée : <strong>{summary.totalValue.toFixed(2)} DH</strong>
+                Quantité totale : <strong>{summary.totalQty} kg</strong> • Valeur estimée : <strong>{summary.totalValue.toFixed(2)} DH</strong>
               </Typography>
             </Box>
           </Box>
@@ -1012,7 +1068,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
               <Box key={item.product.id} sx={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Typography variant="body2">{item.product.name_fr}</Typography>
                 <Typography variant="body2" sx={{ fontWeight: 700, color: '#218C35' }}>
-                  {item.quantity} {item.product.unit}
+                  {item.quantity} {item.unit} ({item.quantityKg} kg)
                 </Typography>
               </Box>
             ))}

@@ -74,7 +74,13 @@ async def get_products_catalog_for_needs(
         p_dict = serialize_doc(p)
         if not can_see_purchase_price:
             p_dict.pop("purchase_price", None)
+        # Canonical stock is kg; caisse count is derived, never stored separately.
+        factor = float(p.get("kg_per_unit") or 0)
+        p_dict["unit"] = "kg"
         p_dict["quantity"] = qty
+        p_dict["quantity_kg"] = qty
+        p_dict["kg_per_unit"] = factor
+        p_dict["quantity_caisse"] = (qty / factor) if factor > 0 else None
         p_dict["stock_threshold"] = threshold
         p_dict["stock_status"] = stock_status
         p_dict["category_name"] = cat_map.get(str(p.get("category_id", "")), "")
@@ -326,6 +332,7 @@ async def _validate_need_against_stock(
             "unit": (fallback_unit or "kg").strip() or "kg",
             "image_url": None,
             "selling_price": None,
+            "kg_per_unit": 1.0,
         }
 
     if not ObjectId.is_valid(product_id):
@@ -357,6 +364,7 @@ async def _validate_need_against_stock(
         "unit": unit,
         "image_url": product.get("image_url"),
         "selling_price": product.get("selling_price"),
+        "kg_per_unit": float(product.get("kg_per_unit", 1) or 1),
     }
 
 
@@ -390,7 +398,11 @@ async def add_client_need(
         "product_id": meta["product_id"],
         "produit": meta["produit"],
         "quantite_kg": request.quantite_kg,
-        "unit": meta["unit"],
+        "unit": "kg",
+        "product_unit": meta["unit"],
+        "quantity_requested": request.quantity_requested or request.quantite_kg,
+        "unit_requested": request.unit_requested or request.unit or "kg",
+        "kg_per_unit_snapshot": float(request.kg_per_unit_snapshot or meta["kg_per_unit"]),
         "image_url": meta["image_url"],
         "selling_price": meta["selling_price"],
         "status": request.status or "EN_ATTENTE_ACHAT",
@@ -470,7 +482,11 @@ async def add_client_needs_batch(
             "product_id": meta["product_id"],
             "produit": meta["produit"],
             "quantite_kg": item.quantite_kg,
-            "unit": meta["unit"],
+            "unit": "kg",
+            "product_unit": meta["unit"],
+            "quantity_requested": item.quantity_requested or item.quantite_kg,
+            "unit_requested": item.unit_requested or item.unit or "kg",
+            "kg_per_unit_snapshot": float(item.kg_per_unit_snapshot or meta["kg_per_unit"]),
             "image_url": meta["image_url"],
             "selling_price": meta["selling_price"],
             "status": item.status or "EN_ATTENTE_ACHAT",

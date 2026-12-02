@@ -23,7 +23,7 @@ import { useLiveSync } from '../../../ws'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
-const UNITS = ['kg', 'piece', 'botte', 'pack', 'panier', 'caisse']
+const UNITS = ['kg']
 
 const FALLBACK_CATEGORIES = [
   { id: 'cat-legumes', name: 'Légumes', slug: 'legumes' },
@@ -35,7 +35,7 @@ const FALLBACK_CATEGORIES = [
 
 const DEFAULT_FORM = {
   name_fr: '', name_ar: '', description: '', category_id: '',
-  purchase_price: '', selling_price: '', unit: 'kg',
+  purchase_price: '', selling_price: '', unit: 'kg', kg_per_unit: '',
   quantity: '0', stock_threshold: '5',
   is_active: true, is_visible: true,
 }
@@ -138,7 +138,8 @@ const AdminProductsPageContent: React.FC = () => {
       category_id: product.category_id,
       purchase_price: String(product.purchase_price),
       selling_price: String(product.selling_price),
-      unit: product.unit,
+      unit: 'kg',
+      kg_per_unit: product.kg_per_unit ? String(product.kg_per_unit) : '',
       quantity: String(product.quantity),
       stock_threshold: String(product.stock_threshold),
       is_active: product.is_active,
@@ -274,11 +275,11 @@ const AdminProductsPageContent: React.FC = () => {
                 <TableCell align="right"><Typography variant="body2">{product.purchase_price} DH</Typography></TableCell>
                 <TableCell align="right">
                   <Typography variant="body2" sx={{ fontWeight: 600, color: COLORS.primaryGreen }}>
-                    {product.selling_price} DH / {product.unit}
+                    {product.selling_price} DH / kg
                   </Typography>
                 </TableCell>
                 <TableCell align="right">
-                  <Typography variant="body2">{product.quantity} {product.unit}</Typography>
+                  <Box><Typography variant="body2">{Number(product.quantity).toFixed(2)} kg</Typography>{Number(product.kg_per_unit || 0) > 0 && <Typography variant="caption" color="text.secondary">{(Number(product.quantity) / Number(product.kg_per_unit)).toFixed(2)} caisses</Typography>}</Box>
                 </TableCell>
                 <TableCell align="center"><StatusChip status={product.stock_status} /></TableCell>
                 <TableCell align="center">
@@ -368,12 +369,12 @@ const AdminProductsPageContent: React.FC = () => {
               </FormControl>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <FormControl fullWidth required>
-                <InputLabel>Unité</InputLabel>
-                <Select value={form.unit} onChange={(e) => setForm(p => ({ ...p, unit: e.target.value }))} label="Unité">
-                  {UNITS.map(u => <MenuItem key={u} value={u}>{u}</MenuItem>)}
-                </Select>
-              </FormControl>
+              <TextField fullWidth value="kg" label="Unité principale" disabled helperText="Tous les stocks sont gérés en kilogrammes (kg)." />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField fullWidth label="Poids d'une caisse (kg) — facultatif" type="number" inputProps={{ min: 0, step: 0.01 }}
+                value={form.kg_per_unit} onChange={(e) => setForm(p => ({ ...p, kg_per_unit: e.target.value }))}
+                helperText="Exemple : 5 signifie qu'une caisse contient 5 kg. Laissez vide si le produit n'a pas de caisse." />
             </Grid>
             <Grid item xs={12} sm={4}>
               <TextField fullWidth required label="Prix d'achat (DH)" type="number"
@@ -384,11 +385,11 @@ const AdminProductsPageContent: React.FC = () => {
                 value={form.selling_price} onChange={(e) => setForm(p => ({ ...p, selling_price: e.target.value }))} />
             </Grid>
             <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="Stock initial" type="number"
+              <TextField fullWidth label="Stock initial (kg)" type="number"
                 value={form.quantity} onChange={(e) => setForm(p => ({ ...p, quantity: e.target.value }))} />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Seuil d'alerte stock" type="number"
+              <TextField fullWidth label="Seuil d'alerte stock (kg)" type="number"
                 value={form.stock_threshold} onChange={(e) => setForm(p => ({ ...p, stock_threshold: e.target.value }))} />
             </Grid>
             <Grid item xs={12} sm={6}>
