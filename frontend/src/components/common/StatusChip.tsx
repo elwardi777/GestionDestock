@@ -13,6 +13,9 @@ const STATUS_CONFIG: Record<string, { label: string; color: 'success' | 'warning
   en_stock: { label: 'En stock', color: 'success' },
   faible: { label: 'Stock faible', color: 'warning' },
   rupture: { label: 'Rupture', color: 'error' },
+  en_cours: { label: 'En cours', color: 'warning' },
+  partiellement_recue: { label: 'Partiellement reçue', color: 'info' },
+  recue: { label: 'Reçue', color: 'success' },
 }
 
 interface Props {

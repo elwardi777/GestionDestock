@@ -122,8 +122,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const hasPermission = useCallback((module: string, action: string): boolean => {
     if (!user) return false
-    if (user.role === 'administrator') return true
-    return user.permissions?.[module]?.[action] === true
+    const role = (user.role || '').toLowerCase().trim()
+    if (role === 'administrator' || role === 'admin') return true
+
+    const perms = user.permissions || {}
+    const modulePerms = perms[module]
+    if (modulePerms && action in modulePerms && modulePerms[action] === false) {
+      return false
+    }
+    if (modulePerms?.[action] === true || modulePerms?.['*'] === true) {
+      return true
+    }
+
+    if (role === 'gestionnaire' && ['products', 'categories', 'stock', 'dashboard', 'finance'].includes(module)) {
+      return true
+    }
+    if (role === 'commercial' && ['clients', 'dashboard', 'finance'].includes(module)) {
+      return true
+    }
+    if (role === 'acheteur') {
+      if (module === 'achats' && ['view', 'create', 'update'].includes(action)) return true
+      if (module === 'fournisseurs') {
+        if (action === 'view') return true
+        if (['create', 'update'].includes(action) && !('fournisseurs' in perms)) return true
+      }
+      if (['stock', 'products', 'dashboard'].includes(module) && action === 'view') return true
+    }
+    return false
   }, [user])
 
   return (

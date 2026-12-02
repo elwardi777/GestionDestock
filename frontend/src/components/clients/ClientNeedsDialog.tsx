@@ -212,8 +212,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
   const getCardQtyInput = (product: Product): string => {
     const raw = cardQuantities[product.id]
     if (raw !== undefined) return raw
-    const def = product.quantity >= 1 ? 1 : Math.max(0.5, product.quantity)
-    return String(def)
+    return '1'
   }
 
   const getCardQty = (product: Product): number => {
@@ -224,7 +223,6 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
   }
 
   const handleQtyTextChange = (product: Product, rawValue: string) => {
-    if (product.quantity <= 0) return
     const normalized = rawValue.replace(',', '.')
     if (normalized === '' || /^\d*\.?\d*$/.test(normalized)) {
       setCardQuantities((prev) => ({ ...prev, [product.id]: normalized }))
@@ -232,40 +230,24 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
   }
 
   const handleQtyBlur = (product: Product) => {
-    if (product.quantity <= 0) return
     const parsed = getCardQty(product)
     if (parsed <= 0) {
-      const def = product.quantity >= 1 ? 1 : Math.max(0.5, product.quantity)
-      setCardQuantities((prev) => ({ ...prev, [product.id]: String(def) }))
+      setCardQuantities((prev) => ({ ...prev, [product.id]: '1' }))
       return
-    }
-    if (parsed > product.quantity) {
-      enqueueSnackbar(`Stock maximum disponible : ${product.quantity} ${product.unit}`, { variant: 'warning' })
-      setCardQuantities((prev) => ({ ...prev, [product.id]: String(product.quantity) }))
     }
   }
 
   const updateCardQty = (product: Product, next: number) => {
-    if (product.quantity <= 0) return
     if (isNaN(next) || next <= 0) {
       setCardQuantities((prev) => ({ ...prev, [product.id]: '0.5' }))
-      return
-    }
-    if (next > product.quantity) {
-      enqueueSnackbar(`Stock maximum disponible : ${product.quantity} ${product.unit}`, { variant: 'warning' })
-      setCardQuantities((prev) => ({ ...prev, [product.id]: String(product.quantity) }))
       return
     }
     setCardQuantities((prev) => ({ ...prev, [product.id]: String(Number(next.toFixed(2))) }))
   }
 
   const handleAddProduct = (product: Product) => {
-    if (product.quantity <= 0) {
-      enqueueSnackbar(`Produit indisponible : ${product.name_fr}`, { variant: 'error' })
-      return
-    }
     const qty = getCardQty(product)
-    if (qty <= 0 || qty > product.quantity) {
+    if (qty <= 0) {
       enqueueSnackbar(`Quantité invalide pour ${product.name_fr}`, { variant: 'error' })
       return
     }
@@ -273,7 +255,13 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
       ...prev,
       [product.id]: { product, quantity: qty },
     }))
-    enqueueSnackbar(`${qty} ${product.unit} de ${product.name_fr} ajouté(s)`, { variant: 'success' })
+    const needsProcurement = qty > (product.quantity || 0)
+    enqueueSnackbar(
+      needsProcurement
+        ? `${qty} ${product.unit} de ${product.name_fr} ajouté(s) (à approvisionner)`
+        : `${qty} ${product.unit} de ${product.name_fr} ajouté(s)`,
+      { variant: 'success' }
+    )
   }
 
   const handleRemoveSelected = (productId: string) => {
@@ -676,12 +664,10 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                         boxShadow: '0 4px 14px rgba(23, 75, 50, 0.05)',
                         transition: 'transform 0.22s ease, box-shadow 0.22s ease',
                         '&:hover': {
-                          transform: isOut ? 'none' : 'translateY(-4px)',
-                          boxShadow: isOut
-                            ? '0 4px 14px rgba(23, 75, 50, 0.05)'
-                            : '0 14px 28px rgba(23, 75, 50, 0.12)',
+                          transform: 'translateY(-4px)',
+                          boxShadow: '0 14px 28px rgba(23, 75, 50, 0.12)',
                           '& .dfl-prod-img': {
-                            transform: isOut ? 'none' : 'scale(1.06)',
+                            transform: 'scale(1.06)',
                           },
                         },
                       }}
@@ -785,13 +771,13 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                             px: 0.75,
                             py: 0.35,
                             mb: 1.25,
-                            bgcolor: isOut ? '#F4F7F5' : '#FFFFFF',
+                            bgcolor: '#FFFFFF',
                             mt: 'auto',
                           }}
                         >
                           <IconButton
                             size="small"
-                            disabled={isOut || currentQty <= 0.5}
+                            disabled={currentQty <= 0.5}
                             onClick={() => updateCardQty(product, currentQty - 1)}
                             aria-label="Diminuer la quantité"
                             sx={{ color: '#174B32' }}
@@ -802,8 +788,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                             <TextField
                               variant="standard"
                               type="text"
-                              disabled={isOut}
-                              value={isOut ? '0' : getCardQtyInput(product)}
+                              value={getCardQtyInput(product)}
                               onChange={(e) => handleQtyTextChange(product, e.target.value)}
                               onBlur={() => handleQtyBlur(product)}
                               InputProps={{ disableUnderline: true }}
@@ -818,7 +803,6 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                           </Box>
                           <IconButton
                             size="small"
-                            disabled={isOut || currentQty >= product.quantity}
                             onClick={() => updateCardQty(product, currentQty + 1)}
                             aria-label="Augmenter la quantité"
                             sx={{ color: '#174B32' }}
@@ -830,26 +814,21 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                         <Button
                           fullWidth
                           variant="contained"
-                          disabled={isOut}
-                          startIcon={isOut ? undefined : isSelected ? <Check size={16} /> : <ShoppingCart size={16} />}
+                          startIcon={isSelected ? <Check size={16} /> : <ShoppingCart size={16} />}
                           onClick={() => handleAddProduct(product)}
                           sx={{
                             borderRadius: '10px',
                             fontWeight: 700,
                             textTransform: 'none',
-                            bgcolor: isOut ? '#E6EAE7' : isSelected ? '#174B32' : '#218C35',
-                            color: isOut ? '#78847C' : '#FFFFFF',
+                            bgcolor: isSelected ? '#174B32' : '#218C35',
+                            color: '#FFFFFF',
                             boxShadow: 'none',
                             '&:hover': {
-                              bgcolor: isOut ? '#E6EAE7' : '#174B32',
-                            },
-                            '&.Mui-disabled': {
-                              bgcolor: '#EEF1EF',
-                              color: '#78847C',
+                              bgcolor: '#174B32',
                             },
                           }}
                         >
-                          {isOut ? 'Indisponible' : isSelected ? 'Mettre à jour' : 'Ajouter'}
+                          {isSelected ? 'Mettre à jour' : isOut || currentQty > product.quantity ? 'Ajouter (à acheter)' : 'Ajouter'}
                         </Button>
                       </CardContent>
                     </Card>
@@ -906,14 +885,13 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
 
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', border: '1px solid #E3EAE5', borderRadius: '8px', px: 0.5 }}>
-                        <IconButton size="small" disabled={isOut || currentQty <= 0.5} onClick={() => updateCardQty(product, currentQty - 1)}>
+                        <IconButton size="small" disabled={currentQty <= 0.5} onClick={() => updateCardQty(product, currentQty - 1)}>
                           <Minus size={14} />
                         </IconButton>
                         <TextField
                           variant="standard"
                           type="text"
-                          disabled={isOut}
-                          value={isOut ? '0' : getCardQtyInput(product)}
+                          value={getCardQtyInput(product)}
                           onChange={(e) => handleQtyTextChange(product, e.target.value)}
                           onBlur={() => handleQtyBlur(product)}
                           InputProps={{ disableUnderline: true }}
@@ -925,19 +903,18 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                         <Typography variant="caption" sx={{ color: '#78847C', pr: 0.75, fontWeight: 600 }}>
                           {product.unit}
                         </Typography>
-                        <IconButton size="small" disabled={isOut || currentQty >= product.quantity} onClick={() => updateCardQty(product, currentQty + 1)}>
+                        <IconButton size="small" onClick={() => updateCardQty(product, currentQty + 1)}>
                           <Plus size={14} />
                         </IconButton>
                       </Box>
                       <Button
                         variant="contained"
                         size="small"
-                        disabled={isOut}
-                        startIcon={isOut ? undefined : <ShoppingCart size={15} />}
+                        startIcon={<ShoppingCart size={15} />}
                         onClick={() => handleAddProduct(product)}
-                        sx={{ bgcolor: isOut ? '#EEF1EF' : '#218C35', '&:hover': { bgcolor: '#174B32' } }}
+                        sx={{ bgcolor: isSelected ? '#174B32' : '#218C35', '&:hover': { bgcolor: '#174B32' } }}
                       >
-                        {isOut ? 'Indisponible' : isSelected ? 'Mettre à jour' : 'Ajouter'}
+                        {isSelected ? 'Mettre à jour' : isOut || currentQty > product.quantity ? 'Ajouter (à acheter)' : 'Ajouter'}
                       </Button>
                     </Box>
                   </Paper>

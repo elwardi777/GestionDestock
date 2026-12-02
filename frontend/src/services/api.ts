@@ -199,3 +199,24 @@ export const clientsApi = {
 export const searchApi = {
   query: (q: string, limit = 5) => api.get('/search', { params: { q, limit } }),
 }
+
+// Achats (Procurement) & Fournisseurs
+export const achatsApi = {
+  summary: () => api.get('/achats/summary'),
+  needs: (params?: object) => api.get('/achats/needs', { params }),
+  list: (params?: object) => api.get('/achats', { params }),
+  get: (id: string) => api.get(`/achats/${id}`),
+  create: (data: object) => api.post('/achats', data),
+  receive: (id: string, data: object) => api.post(`/achats/${id}/receive`, data),
+  cancel: (id: string) => api.patch(`/achats/${id}/cancel`),
+  delete: (id: string) => api.delete(`/achats/${id}`),
+  uploadInvoice: (data: FormData) =>
+    api.post('/achats/upload-invoice', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+}
+
+export const fournisseursApi = {
+  list: (params?: object) => api.get('/fournisseurs', { params }),
+  create: (data: object) => api.post('/fournisseurs', data),
+  update: (id: string, data: object) => api.put(`/fournisseurs/${id}`, data),
+  delete: (id: string) => api.delete(`/fournisseurs/${id}`),
+}

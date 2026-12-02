@@ -12,7 +12,7 @@ from app.api.routes import (
     auth, users, permissions, products, categories,
     stock, orders, deliveries, promotions, finance,
     reports, notifications, settings as settings_router,
-    audit, dashboard, clients, search
+    audit, dashboard, clients, search, achats, fournisseurs
 )
 from app.middleware.logging import LoggingMiddleware
 from app.ws import router as ws_router
@@ -36,6 +36,7 @@ async def _presence_sweeper():
 async def lifespan(app: FastAPI):
     await connect_db()
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    os.makedirs(os.path.join(settings.UPLOAD_DIR, "invoices"), exist_ok=True)
     sweeper_task = asyncio.create_task(_presence_sweeper())
     yield
     sweeper_task.cancel()
@@ -85,6 +86,8 @@ app.include_router(settings_router.router, prefix="/api/settings", tags=["Settin
 app.include_router(audit.router, prefix="/api/audit", tags=["Audit"])
 app.include_router(dashboard.router, prefix="/api/dashboard", tags=["Dashboard"])
 app.include_router(clients.router, prefix="/api/clients", tags=["Clients"])
+app.include_router(achats.router, prefix="/api/achats", tags=["Achats"])
+app.include_router(fournisseurs.router, prefix="/api/fournisseurs", tags=["Fournisseurs"])
 app.include_router(search.router, prefix="/api/search", tags=["Search"])
 
 

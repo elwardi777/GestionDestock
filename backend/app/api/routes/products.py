@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from app.database.connection import get_database
-from app.core.jwt import get_current_user, require_permission
+from app.core.jwt import get_current_user, get_current_user_optional, require_permission
 from app.utils.helpers import serialize_doc, now_utc
 from app.utils.audit import log_action
 from app.core.config import settings
@@ -20,6 +20,16 @@ def get_stock_status(quantity: float, threshold: float) -> str:
     return "en_stock"
 
 
+def _can_view_purchase_price(current_user: Optional[dict]) -> bool:
+    if not current_user:
+        return False
+    role = (current_user.get("role") or "").lower().strip()
+    if role in ("administrator", "admin", "acheteur", "gestionnaire"):
+        return True
+    perms = current_user.get("permissions") or {}
+    return bool((perms.get("achats") or {}).get("view") or (perms.get("products") or {}).get("update"))
+
+
 @router.get("/")
 async def list_products(
     category_id: Optional[str] = None,
@@ -28,6 +38,7 @@ async def list_products(
     is_visible: Optional[bool] = None,
     page: int = 1,
     limit: int = 20,
+    current_user=Depends(get_current_user_optional),
     db=Depends(get_database)
 ):
     query = {}
@@ -51,9 +62,12 @@ async def list_products(
     total = await db.products.count_documents(query)
     products = await db.products.find(query).skip(skip).limit(limit).sort("created_at", -1).to_list(length=limit)
     
+    show_purchase_price = _can_view_purchase_price(current_user)
     result = []
     for p in products:
         p_dict = serialize_doc(p)
+        if not show_purchase_price:
+            p_dict.pop("purchase_price", None)
         p_dict["stock_status"] = get_stock_status(p.get("quantity", 0), p.get("stock_threshold", 5))
         if p.get("category_id"):
             try:
@@ -100,7 +114,11 @@ async def list_public_products(
 
 
 @router.get("/{product_id}")
-async def get_product(product_id: str, db=Depends(get_database)):
+async def get_product(
+    product_id: str,
+    current_user=Depends(get_current_user_optional),
+    db=Depends(get_database)
+):
     product = None
     if ObjectId.is_valid(product_id):
         product = await db.products.find_one({"_id": ObjectId(product_id)})
@@ -109,6 +127,8 @@ async def get_product(product_id: str, db=Depends(get_database)):
     if not product:
         raise HTTPException(status_code=404, detail="Produit introuvable")
     p_dict = serialize_doc(product)
+    if not _can_view_purchase_price(current_user):
+        p_dict.pop("purchase_price", None)
     p_dict["stock_status"] = get_stock_status(product.get("quantity", 0), product.get("stock_threshold", 5))
     if product.get("category_id"):
         try:

@@ -35,6 +35,7 @@ import PromotionsPage from './pages/admin/promotions/PromotionsPage'
 import FinancePage from './pages/admin/finance/FinancePage'
 import AuditPage from './pages/admin/audit/AuditPage'
 import SettingsPage from './pages/admin/settings/SettingsPage'
+import AchatsPage from './pages/admin/achats/AchatsPage'
 
 // Delivery pages
 import DeliveryDashboard from './pages/delivery/DeliveryDashboard'
@@ -42,11 +43,20 @@ import DeliveryDashboard from './pages/delivery/DeliveryDashboard'
 const ProtectedRoute: React.FC<{
   children: React.ReactNode
   roles?: string[]
-}> = ({ children, roles }) => {
-  const { user, isLoading } = useAuth()
+  permission?: { module: string; action: string }
+}> = ({ children, roles, permission }) => {
+  const { user, isLoading, hasPermission } = useAuth()
   if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', mt: 10 }}><CircularProgress /></Box>
   if (!user) return <Navigate to="/login" replace />
-  if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
+  const roleAllowed = roles ? roles.includes(user.role) : true
+  const permAllowed = permission ? hasPermission(permission.module, permission.action) : false
+  if (roles && permission) {
+    if (!roleAllowed && !permAllowed) return <Navigate to="/admin" replace />
+  } else if (roles && !roleAllowed) {
+    return <Navigate to="/" replace />
+  } else if (permission && !permAllowed) {
+    return <Navigate to="/admin" replace />
+  }
   return <>{children}</>
 }
 
@@ -69,7 +79,7 @@ const App: React.FC = () => {
 
       {/* Admin */}
       <Route path="/admin" element={
-        <ProtectedRoute roles={['administrator', 'admin', 'gestionnaire', 'commercial']}>
+        <ProtectedRoute roles={['administrator', 'admin', 'gestionnaire', 'commercial', 'acheteur']}>
           <AdminLayout />
         </ProtectedRoute>
       }>
@@ -78,6 +88,21 @@ const App: React.FC = () => {
         <Route path="clients" element={
           <ProtectedRoute roles={['administrator', 'admin', 'commercial']}>
             <ClientsPage />
+          </ProtectedRoute>
+        } />
+        <Route path="achats" element={
+          <ProtectedRoute roles={['administrator', 'admin', 'acheteur']} permission={{ module: 'achats', action: 'view' }}>
+            <AchatsPage />
+          </ProtectedRoute>
+        } />
+        <Route path="achats/historique" element={
+          <ProtectedRoute roles={['administrator', 'admin', 'acheteur']} permission={{ module: 'achats', action: 'view' }}>
+            <AchatsPage />
+          </ProtectedRoute>
+        } />
+        <Route path="achats/fournisseurs" element={
+          <ProtectedRoute roles={['administrator', 'admin', 'acheteur']} permission={{ module: 'fournisseurs', action: 'view' }}>
+            <AchatsPage />
           </ProtectedRoute>
         } />
         <Route path="products" element={<AdminProductsPage />} />

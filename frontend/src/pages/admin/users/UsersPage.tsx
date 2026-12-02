@@ -29,6 +29,7 @@ const ROLE_BADGE_STYLES: Record<string, { label: string; bg: string; color: stri
   administrator: { label: 'Administrateur', bg: '#E8F5EC', color: '#087A3D' },
   gestionnaire: { label: 'Gestionnaire', bg: '#E8F2FF', color: '#1D5FD6' },
   commercial: { label: 'Commercial', bg: '#F3EAFF', color: '#7B2CBF' },
+  acheteur: { label: 'Acheteur', bg: '#E6F7F4', color: '#0F766E' },
   livreur: { label: 'Livreur', bg: '#FFF2E2', color: '#D96B00' },
   client: { label: 'Client', bg: '#F1F3F2', color: '#5F6B65' },
 }
@@ -37,6 +38,7 @@ const ROLE_COLORS: Record<string, string> = {
   administrator: '#087A3D',
   gestionnaire: '#1D5FD6',
   commercial: '#7B2CBF',
+  acheteur: '#0F766E',
   livreur: '#D96B00',
   client: '#5F6B65',
 }
@@ -335,7 +337,7 @@ const UsersPage: React.FC = () => {
 
   const isCommercial = form.role === 'commercial'
   const showGeoSection = supportsGeoAssignment(form.role)
-  const showPermissions = dialog.mode === 'create' && (form.role === 'gestionnaire' || form.role === 'livreur' || form.role === 'commercial')
+  const showPermissions = dialog.mode === 'create' && (form.role === 'gestionnaire' || form.role === 'livreur' || form.role === 'commercial' || form.role === 'acheteur')
   const modules = modulesData || {}
   const quartierOptions = Array.from(
     new Set([
@@ -567,6 +569,7 @@ const UsersPage: React.FC = () => {
               <MenuItem value="administrator">Administrateur</MenuItem>
               <MenuItem value="gestionnaire">Gestionnaire</MenuItem>
               <MenuItem value="commercial">Commercial</MenuItem>
+              <MenuItem value="acheteur">Acheteur</MenuItem>
               <MenuItem value="livreur">Livreur</MenuItem>
               <MenuItem value="client">Client</MenuItem>
             </Select>
@@ -875,7 +878,7 @@ const UsersPage: React.FC = () => {
           <ListItemText primary="Modifier" primaryTypographyProps={{ fontSize: '0.875rem', color: UI_COLORS.textPrimary }} />
         </MenuItem>
 
-        {actionMenu.user && (actionMenu.user.role === 'gestionnaire' || actionMenu.user.role === 'livreur' || actionMenu.user.role === 'commercial') && (
+        {actionMenu.user && (actionMenu.user.role === 'gestionnaire' || actionMenu.user.role === 'livreur' || actionMenu.user.role === 'commercial' || actionMenu.user.role === 'acheteur') && (
           <MenuItem
             onClick={() => {
               const target = actionMenu.user
@@ -997,9 +1000,30 @@ const UsersPage: React.FC = () => {
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth>
                 <InputLabel>Rôle</InputLabel>
-                <Select value={form.role} onChange={(e) => setForm(p => ({ ...p, role: e.target.value }))} label="Rôle">
+                <Select
+                  value={form.role}
+                  onChange={(e) => {
+                    const nextRole = e.target.value
+                    setForm((p) => ({
+                      ...p,
+                      role: nextRole,
+                      permissions:
+                        nextRole === 'acheteur' && dialog.mode === 'create'
+                          ? {
+                              achats: { view: true, create: true, update: true, delete: false },
+                              fournisseurs: { view: true, create: true, update: true, delete: false },
+                              stock: { view: true, create: false, update: false, delete: false },
+                              products: { view: true, create: false, update: false, delete: false },
+                              dashboard: { view: true },
+                            }
+                          : p.permissions,
+                    }))
+                  }}
+                  label="Rôle"
+                >
                   <MenuItem value="gestionnaire">Gestionnaire</MenuItem>
                   <MenuItem value="commercial">Commercial</MenuItem>
+                  <MenuItem value="acheteur">Acheteur</MenuItem>
                   <MenuItem value="livreur">Livreur</MenuItem>
                   <MenuItem value="administrator">Administrateur</MenuItem>
                 </Select>

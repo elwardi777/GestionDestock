@@ -105,13 +105,31 @@ def require_permission(module: str, action: str):
             return current_user
         if role == "commercial" and module in ("clients", "dashboard", "finance"):
             return current_user
-        
-        # Check explicit granular permissions
+
         permissions = current_user.get("permissions") or {}
         module_perms = permissions.get(module) or {}
+
+        # Explicit deny takes precedence when configured
+        if action in module_perms and module_perms[action] is False:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Permission refusée: {module}.{action}"
+            )
+
         if module_perms.get(action, False) or module_perms.get("*", False):
             return current_user
-            
+
+        if role == "acheteur":
+            if module == "achats" and action in ("view", "create", "update"):
+                return current_user
+            if module == "fournisseurs":
+                if action == "view":
+                    return current_user
+                if action in ("create", "update") and "fournisseurs" not in permissions:
+                    return current_user
+            if module in ("stock", "products", "dashboard") and action == "view":
+                return current_user
+
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Permission refusée: {module}.{action}"

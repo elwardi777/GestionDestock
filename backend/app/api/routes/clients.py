@@ -52,6 +52,13 @@ async def get_products_catalog_for_needs(
     categories_docs = await db.categories.find({"is_active": {"$ne": False}}).sort("order", 1).to_list(length=100)
     cat_map = {str(c["_id"]): c.get("name", "") for c in categories_docs}
 
+    role = (current_user.get("role") or "").lower().strip()
+    perms = current_user.get("permissions") or {}
+    can_see_purchase_price = (
+        role in ("administrator", "admin", "acheteur", "gestionnaire")
+        or bool((perms.get("achats") or {}).get("view"))
+    )
+
     product_docs = await db.products.find({"is_active": {"$ne": False}}).sort("name_fr", 1).to_list(length=500)
     products = []
     for p in product_docs:
@@ -65,6 +72,8 @@ async def get_products_catalog_for_needs(
             stock_status = "en_stock"
 
         p_dict = serialize_doc(p)
+        if not can_see_purchase_price:
+            p_dict.pop("purchase_price", None)
         p_dict["quantity"] = qty
         p_dict["stock_threshold"] = threshold
         p_dict["stock_status"] = stock_status
@@ -304,8 +313,9 @@ async def _validate_need_against_stock(
     requested_qty: float,
     fallback_name: str,
     fallback_unit: Optional[str] = None,
+    require_stock: bool = False,
 ) -> dict:
-    """Validate requested quantity against real-time product stock without deducting stock."""
+    """Validate product & quantity for a client need; optionally require available stock (e.g. direct LIVRE)."""
     if requested_qty <= 0:
         raise HTTPException(status_code=400, detail="La quantité doit être strictement positive")
 
@@ -329,16 +339,17 @@ async def _validate_need_against_stock(
     unit = (product.get("unit") or fallback_unit or "kg").strip() or "kg"
     name = (product.get("name_fr") or fallback_name).strip()
 
-    if available_qty <= 0:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Produit en rupture de stock : {name} (stock disponible : 0 {unit})",
-        )
-    if requested_qty > available_qty:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Quantité demandée ({requested_qty} {unit}) supérieure au stock disponible ({available_qty} {unit}) pour {name}",
-        )
+    if require_stock:
+        if available_qty <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Produit en rupture de stock : {name} (stock disponible : 0 {unit})",
+            )
+        if requested_qty > available_qty:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Quantité demandée ({requested_qty} {unit}) supérieure au stock disponible ({available_qty} {unit}) pour {name}",
+            )
 
     return {
         "product_id": str(product["_id"]),
@@ -370,6 +381,7 @@ async def add_client_need(
         request.quantite_kg,
         request.produit,
         request.unit,
+        require_stock=(request.status or "").strip().upper() == "LIVRE",
     )
 
     now = now_utc()
@@ -408,6 +420,12 @@ async def add_client_need(
         target_user_ids=[u for u in (owner_id, str(current_user["_id"])) if u],
         roles=["administrator", "admin", "gestionnaire"],
     )
+    await notify_update(
+        "achats",
+        event="need.created",
+        entity_id=client_id,
+        roles=["administrator", "admin", "acheteur"],
+    )
 
     updated = await db.clients.find_one({"_id": ObjectId(client_id)})
     return serialize_doc(updated)
@@ -437,13 +455,15 @@ async def add_client_needs_batch(
     now = now_utc()
     need_items = []
     for item in request.items:
-        check_qty = totals_by_product.get(item.product_id, item.quantite_kg) if item.product_id else item.quantite_kg
+        is_direct_livre = (item.status or "").strip().upper() == "LIVRE"
+        check_qty = totals_by_product.get(item.product_id, item.quantite_kg) if (item.product_id and is_direct_livre) else item.quantite_kg
         meta = await _validate_need_against_stock(
             db,
             item.product_id,
             check_qty,
             item.produit,
             item.unit,
+            require_stock=is_direct_livre,
         )
         need_items.append({
             "id": str(uuid.uuid4()),
@@ -480,6 +500,12 @@ async def add_client_needs_batch(
         entity_id=client_id,
         target_user_ids=[u for u in (owner_id, str(current_user["_id"])) if u],
         roles=["administrator", "admin", "gestionnaire"],
+    )
+    await notify_update(
+        "achats",
+        event="need.created",
+        entity_id=client_id,
+        roles=["administrator", "admin", "acheteur"],
     )
 
     updated = await db.clients.find_one({"_id": ObjectId(client_id)})
@@ -577,6 +603,12 @@ async def update_client_need(
         target_user_ids=[u for u in (owner_id, str(current_user["_id"])) if u],
         roles=["administrator", "admin", "gestionnaire"],
     )
+    await notify_update(
+        "achats",
+        event="need.updated",
+        entity_id=client_id,
+        roles=["administrator", "admin", "acheteur"],
+    )
 
     updated = await db.clients.find_one({"_id": ObjectId(client_id)})
     return serialize_doc(updated)
@@ -608,6 +640,12 @@ async def delete_client_need(
         entity_id=client_id,
         target_user_ids=[u for u in (owner_id, str(current_user["_id"])) if u],
         roles=["administrator", "admin", "gestionnaire"],
+    )
+    await notify_update(
+        "achats",
+        event="need.deleted",
+        entity_id=client_id,
+        roles=["administrator", "admin", "acheteur"],
     )
 
     updated = await db.clients.find_one({"_id": ObjectId(client_id)})

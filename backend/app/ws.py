@@ -12,12 +12,16 @@ ROLE_ALLOWED_TOPICS: dict[str, set[str]] = {
     "administrator": {
         "users", "presence", "clients", "products", "stock",
         "orders", "livraisons", "promotions", "notifications",
-        "audit", "dashboard", "settings",
+        "audit", "dashboard", "settings", "achats", "fournisseurs",
     },
     "admin": {
         "users", "presence", "clients", "products", "stock",
         "orders", "livraisons", "promotions", "notifications",
-        "audit", "dashboard", "settings",
+        "audit", "dashboard", "settings", "achats", "fournisseurs",
+    },
+    "acheteur": {
+        "achats", "fournisseurs", "clients", "products", "stock",
+        "notifications", "dashboard",
     },
     "gestionnaire": {
         "clients", "products", "stock", "orders", "livraisons",

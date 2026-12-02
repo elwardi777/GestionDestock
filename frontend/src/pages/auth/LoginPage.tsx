@@ -36,6 +36,7 @@ const LoginPage: React.FC = () => {
     if (user) {
       if (user.role === 'client') navigate('/')
       else if (user.role === 'livreur') navigate('/delivery')
+      else if (user.role === 'acheteur') navigate('/admin/achats')
       else navigate('/admin')
     }
   }, [user, navigate])

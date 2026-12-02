@@ -9,6 +9,7 @@ class UserRole(str, Enum):
     GESTIONNAIRE = "gestionnaire"
     LIVREUR = "livreur"
     COMMERCIAL = "commercial"
+    ACHETEUR = "acheteur"
 
 
 class VisibilityMode(str, Enum):

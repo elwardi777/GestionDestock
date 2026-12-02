@@ -227,6 +227,18 @@ export const TOPIC_QUERY_KEYS: Record<string, string[][]> = {
   ],
   clients: [
     ['clients'],
+    ['achats-needs'],
+    ['achats-summary'],
+  ],
+  achats: [
+    ['achats-needs'],
+    ['achats-summary'],
+    ['achats-list'],
+    ['achats-detail'],
+  ],
+  fournisseurs: [
+    ['fournisseurs'],
+    ['achats-list'],
   ],
   promotions: [
     ['promotions'],

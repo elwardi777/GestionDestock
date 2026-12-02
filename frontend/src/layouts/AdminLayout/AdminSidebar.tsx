@@ -22,6 +22,7 @@ import {
   Apple,
   FolderTree,
   ShoppingCart,
+  ShoppingBag,
   Truck,
   Warehouse,
   Tag,
@@ -31,6 +32,8 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 
@@ -38,12 +41,18 @@ const SIDEBAR_BG = 'linear-gradient(180deg, #064E35 0%, #053E2A 100%)'
 const SIDEBAR_SOLID = '#064E35'
 const ACTIVE_BG = 'linear-gradient(90deg, #15803D 0%, #22C55E 100%)'
 
+interface NavChildItem {
+  label: string
+  path: string
+}
+
 interface NavItem {
   label: string
   path: string
   icon: React.ReactNode
   permission?: string
   roles?: string[]
+  children?: NavChildItem[]
 }
 
 interface NavSection {
@@ -67,6 +76,18 @@ const NAV_SECTIONS: NavSection[] = [
         icon: <Store size={18} />,
         permission: 'clients',
         roles: ['administrator', 'admin', 'commercial'],
+      },
+      {
+        label: 'Achats',
+        path: '/admin/achats',
+        icon: <ShoppingBag size={18} />,
+        permission: 'achats',
+        roles: ['administrator', 'admin', 'acheteur'],
+        children: [
+          { label: 'Besoins à acheter', path: '/admin/achats' },
+          { label: 'Achats', path: '/admin/achats/historique' },
+          { label: 'Fournisseurs', path: '/admin/achats/fournisseurs' },
+        ],
       },
       { label: 'Utilisateurs & Rôles', path: '/admin/users', icon: <Users size={18} />, permission: 'users' },
       { label: 'Produits', path: '/admin/products', icon: <Apple size={18} />, permission: 'products' },
@@ -107,6 +128,7 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
   const isMobile = useMediaQuery(theme.breakpoints.down('md'))
   const { user, hasPermission, logout } = useAuth()
   const [logoHovered, setLogoHovered] = useState(false)
+  const [achatsExpanded, setAchatsExpanded] = useState(() => location.pathname.startsWith('/admin/achats'))
 
   const handleToggleOrClose = () => {
     if (isMobile) {
@@ -332,58 +354,125 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
               <List dense disablePadding>
                 {visibleItems.map((item) => {
                   const active = isActive(item.path)
+                  const hasChildren = Boolean(item.children && item.children.length > 0)
+                  const expanded = hasChildren && (achatsExpanded || location.pathname.startsWith(item.path))
+
                   return (
-                    <Tooltip
-                      key={item.path}
-                      title={collapsed ? item.label : ''}
-                      placement="right"
-                      arrow
-                      disableHoverListener={!collapsed}
-                    >
-                      <ListItemButton
-                        onClick={() => {
-                          navigate(item.path)
-                          onClose()
-                        }}
-                        sx={{
-                          mx: collapsed ? 1 : 1.5,
-                          mb: 0.4,
-                          py: 0.9,
-                          borderRadius: '10px',
-                          color: active ? '#FFFFFF' : 'rgba(255,255,255,0.75)',
-                          background: active ? ACTIVE_BG : 'transparent',
-                          boxShadow: active ? '0 4px 12px rgba(34, 197, 94, 0.28)' : 'none',
-                          justifyContent: collapsed ? 'center' : 'flex-start',
-                          px: collapsed ? 1.5 : 2,
-                          transition: 'all 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
-                          '&:hover': {
-                            background: active ? ACTIVE_BG : 'rgba(255,255,255,0.09)',
-                            color: '#FFFFFF',
-                            transform: collapsed ? 'none' : 'translateX(2px)',
-                          },
-                        }}
+                    <React.Fragment key={item.path}>
+                      <Tooltip
+                        title={collapsed ? item.label : ''}
+                        placement="right"
+                        arrow
+                        disableHoverListener={!collapsed}
                       >
-                        <ListItemIcon
+                        <ListItemButton
+                          onClick={() => {
+                            if (hasChildren && !collapsed) {
+                              setAchatsExpanded((prev) => !prev)
+                            }
+                            navigate(item.path)
+                            onClose()
+                          }}
                           sx={{
-                            color: active ? '#FFFFFF' : 'rgba(255,255,255,0.78)',
-                            minWidth: collapsed ? 'auto' : 34,
-                            mr: 0,
+                            mx: collapsed ? 1 : 1.5,
+                            mb: 0.4,
+                            py: 0.9,
+                            borderRadius: '10px',
+                            color: active ? '#FFFFFF' : 'rgba(255,255,255,0.75)',
+                            background: active ? ACTIVE_BG : 'transparent',
+                            boxShadow: active ? '0 4px 12px rgba(34, 197, 94, 0.28)' : 'none',
+                            justifyContent: collapsed ? 'center' : 'flex-start',
+                            px: collapsed ? 1.5 : 2,
+                            transition: 'all 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+                            '&:hover': {
+                              background: active ? ACTIVE_BG : 'rgba(255,255,255,0.09)',
+                              color: '#FFFFFF',
+                              transform: collapsed ? 'none' : 'translateX(2px)',
+                            },
                           }}
                         >
-                          {item.icon}
-                        </ListItemIcon>
-                        {!collapsed && (
-                          <ListItemText
-                            primary={item.label}
-                            primaryTypographyProps={{
-                              fontSize: '0.865rem',
-                              fontWeight: active ? 600 : 500,
-                              noWrap: true,
+                          <ListItemIcon
+                            sx={{
+                              color: active ? '#FFFFFF' : 'rgba(255,255,255,0.78)',
+                              minWidth: collapsed ? 'auto' : 34,
+                              mr: 0,
                             }}
-                          />
-                        )}
-                      </ListItemButton>
-                    </Tooltip>
+                          >
+                            {item.icon}
+                          </ListItemIcon>
+                          {!collapsed && (
+                            <>
+                              <ListItemText
+                                primary={item.label}
+                                primaryTypographyProps={{
+                                  fontSize: '0.865rem',
+                                  fontWeight: active ? 600 : 500,
+                                  noWrap: true,
+                                }}
+                              />
+                              {hasChildren && (
+                                <Box sx={{ display: 'flex', alignItems: 'center', opacity: 0.8 }}>
+                                  {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                                </Box>
+                              )}
+                            </>
+                          )}
+                        </ListItemButton>
+                      </Tooltip>
+
+                      {hasChildren && !collapsed && expanded && (
+                        <List dense disablePadding sx={{ mb: 0.5 }}>
+                          {item.children!.map((child) => {
+                            const childActive =
+                              child.path === '/admin/achats'
+                                ? location.pathname === '/admin/achats'
+                                : location.pathname.startsWith(child.path)
+                            return (
+                              <ListItemButton
+                                key={child.path}
+                                onClick={() => {
+                                  navigate(child.path)
+                                  onClose()
+                                }}
+                                sx={{
+                                  mx: 2,
+                                  ml: 4.5,
+                                  mb: 0.25,
+                                  py: 0.65,
+                                  px: 1.5,
+                                  borderRadius: '8px',
+                                  color: childActive ? '#FFFFFF' : 'rgba(255,255,255,0.68)',
+                                  bgcolor: childActive ? 'rgba(34, 197, 94, 0.22)' : 'transparent',
+                                  '&:hover': {
+                                    bgcolor: 'rgba(255,255,255,0.08)',
+                                    color: '#FFFFFF',
+                                  },
+                                }}
+                              >
+                                <Box
+                                  sx={{
+                                    width: 6,
+                                    height: 6,
+                                    borderRadius: '50%',
+                                    bgcolor: childActive ? '#4ADE80' : 'rgba(255,255,255,0.35)',
+                                    mr: 1.25,
+                                    flexShrink: 0,
+                                  }}
+                                />
+                                <ListItemText
+                                  primary={child.label}
+                                  primaryTypographyProps={{
+                                    fontSize: '0.81rem',
+                                    fontWeight: childActive ? 600 : 400,
+                                    noWrap: true,
+                                  }}
+                                />
+                              </ListItemButton>
+                            )
+                          })}
+                        </List>
+                      )}
+                    </React.Fragment>
                   )
                 })}
               </List>

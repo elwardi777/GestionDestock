@@ -69,6 +69,16 @@ async def create_indexes():
     await db.stock_movements.create_index("product_id")
     await db.stock_movements.create_index("created_at")
     await db.stock_movements.create_index("need_id", unique=True, sparse=True)
+    await db.stock_movements.create_index("purchase_reception_id", unique=True, sparse=True)
+    # Suppliers
+    await db.suppliers.create_index("name")
+    await db.suppliers.create_index("is_active")
+    # Purchases
+    await db.purchases.create_index("purchase_number", unique=True)
+    await db.purchases.create_index("product_id")
+    await db.purchases.create_index("supplier_id")
+    await db.purchases.create_index("status")
+    await db.purchases.create_index("created_at")
     # Audit logs
     await db.audit_logs.create_index("user_id")
     await db.audit_logs.create_index("created_at")

@@ -40,6 +40,7 @@ import {
   User as UserIcon,
   LayoutDashboard,
   Apple,
+  ShoppingBag,
   ShoppingCart,
   Store,
   Warehouse,
@@ -65,22 +66,25 @@ interface Props {
 }
 
 const QUICK_ROUTES = [
-  { label: 'Tableau de bord', path: '/admin', keywords: 'accueil stats kpi', icon: <LayoutDashboard size={16} /> },
-  { label: 'Clients', path: '/admin/clients', keywords: 'besoins commercial', icon: <Store size={16} /> },
-  { label: 'Produits & Catégories', path: '/admin/products', keywords: 'fruits legumes catalogue', icon: <Apple size={16} /> },
-  { label: 'Commandes', path: '/admin/orders', keywords: 'ventes panier', icon: <ShoppingCart size={16} /> },
-  { label: 'Livraisons', path: '/admin/deliveries', keywords: 'livreurs colis', icon: <Truck size={16} /> },
-  { label: 'Stocks', path: '/admin/stock', keywords: 'inventaire rupture seuil', icon: <Warehouse size={16} /> },
-  { label: 'Promotions', path: '/admin/promotions', keywords: 'remises packs', icon: <Tag size={16} /> },
-  { label: 'Finance', path: '/admin/finance', keywords: 'revenu chiffre affaires', icon: <TrendingUp size={16} /> },
-  { label: 'Rapports', path: '/admin/audit', keywords: 'audit journal', icon: <FileBarChart2 size={16} /> },
-  { label: 'Utilisateurs', path: '/admin/users', keywords: 'comptes roles permissions', icon: <Users size={16} /> },
-  { label: 'Paramètres', path: '/admin/settings', keywords: 'configuration', icon: <Settings size={16} /> },
+  { label: 'Tableau de bord', path: '/admin', keywords: 'accueil stats kpi', icon: <LayoutDashboard size={16} />, permission: 'dashboard' },
+  { label: 'Clients', path: '/admin/clients', keywords: 'besoins commercial', icon: <Store size={16} />, permission: 'clients' },
+  { label: 'Achats — Besoins à acheter', path: '/admin/achats', keywords: 'achats besoins approvisionnement', icon: <ShoppingBag size={16} />, permission: 'achats' },
+  { label: 'Achats — Historique', path: '/admin/achats/historique', keywords: 'achats receptions factures', icon: <ShoppingBag size={16} />, permission: 'achats' },
+  { label: 'Fournisseurs', path: '/admin/achats/fournisseurs', keywords: 'fournisseurs achats', icon: <Truck size={16} />, permission: 'fournisseurs' },
+  { label: 'Produits & Catégories', path: '/admin/products', keywords: 'fruits legumes catalogue', icon: <Apple size={16} />, permission: 'products' },
+  { label: 'Commandes', path: '/admin/orders', keywords: 'ventes panier', icon: <ShoppingCart size={16} />, permission: 'orders' },
+  { label: 'Livraisons', path: '/admin/deliveries', keywords: 'livreurs colis', icon: <Truck size={16} />, permission: 'deliveries' },
+  { label: 'Stocks', path: '/admin/stock', keywords: 'inventaire rupture seuil', icon: <Warehouse size={16} />, permission: 'stock' },
+  { label: 'Promotions', path: '/admin/promotions', keywords: 'remises packs', icon: <Tag size={16} />, permission: 'promotions' },
+  { label: 'Finance', path: '/admin/finance', keywords: 'revenu chiffre affaires', icon: <TrendingUp size={16} />, permission: 'finance' },
+  { label: 'Rapports', path: '/admin/audit', keywords: 'audit journal', icon: <FileBarChart2 size={16} />, permission: 'audit' },
+  { label: 'Utilisateurs', path: '/admin/users', keywords: 'comptes roles permissions', icon: <Users size={16} />, permission: 'users' },
+  { label: 'Paramètres', path: '/admin/settings', keywords: 'configuration', icon: <Settings size={16} />, permission: 'settings' },
 ]
 
 const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
   const navigate = useNavigate()
-  const { user, logout, updateUser } = useAuth()
+  const { user, logout, updateUser, hasPermission } = useAuth()
   const { mode } = useThemeMode()
   const { enqueueSnackbar } = useSnackbar()
   const queryClient = useQueryClient()
@@ -149,12 +153,13 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
   )
 
   const filteredRoutes = useMemo(() => {
+    const allowed = QUICK_ROUTES.filter((r) => !r.permission || hasPermission(r.permission, 'view'))
     const q = searchQuery.trim().toLowerCase()
-    if (!q) return QUICK_ROUTES
-    return QUICK_ROUTES.filter(
+    if (!q) return allowed
+    return allowed.filter(
       (r) => r.label.toLowerCase().includes(q) || r.keywords.toLowerCase().includes(q)
     )
-  }, [searchQuery])
+  }, [searchQuery, hasPermission])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

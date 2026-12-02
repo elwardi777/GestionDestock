@@ -3,7 +3,7 @@ export interface User {
   full_name: string
   email: string
   phone: string
-  role: 'client' | 'administrator' | 'admin' | 'gestionnaire' | 'livreur' | 'commercial'
+  role: 'client' | 'administrator' | 'admin' | 'gestionnaire' | 'livreur' | 'commercial' | 'acheteur'
   permissions: Record<string, Record<string, boolean>>
   quartier?: string
   quartiers?: string[]
@@ -164,4 +164,127 @@ export interface CommercialClient {
   needs: ClientNeed[]
   created_at: string
   updated_at?: string
+}
+
+export type ChargeType =
+  | 'transport'
+  | 'carburant'
+  | 'chargement'
+  | 'emballage'
+  | 'main_oeuvre'
+  | 'autres'
+
+export type PurchaseStatus =
+  | 'en_cours'
+  | 'partiellement_recue'
+  | 'recue'
+  | 'annulee'
+
+export interface PurchaseCharge {
+  id?: string
+  type: ChargeType | string
+  amount: number
+  description: string
+  allocable?: boolean
+}
+
+export interface PurchaseReception {
+  id: string
+  idempotency_key?: string | null
+  quantity_received: number
+  notes?: string
+  received_by: string
+  received_by_name: string
+  received_at: string
+  stock_before?: number
+  stock_after?: number
+  stock_movement_id?: string
+}
+
+export interface Purchase {
+  id: string
+  purchase_number: string
+  product_id: string
+  product_name: string
+  unit: string
+  image_url?: string | null
+  quantity_ordered: number
+  quantity_received: number
+  quantity_remaining: number
+  unit_price: number
+  subtotal: number
+  charges: PurchaseCharge[]
+  total_charges: number
+  allocable_charges?: number
+  total_cost: number
+  effective_unit_cost: number
+  supplier_id: string
+  supplier_name: string
+  purchase_date: string
+  invoice_number?: string
+  invoice_url?: string | null
+  notes?: string
+  linked_need_ids?: string[]
+  status: PurchaseStatus | string
+  receptions: PurchaseReception[]
+  created_by: string
+  created_by_name: string
+  created_at: string
+  updated_at?: string
+}
+
+export interface Supplier {
+  id: string
+  name: string
+  phone: string
+  address: string
+  contact_info: string
+  notes: string
+  is_active: boolean
+  purchase_count?: number
+  open_purchase_count?: number
+  total_spent?: number
+  created_at: string
+  updated_at?: string
+}
+
+export interface ProcurementNeedClient {
+  client_id: string
+  client_name: string
+  activity_type?: string
+  quartier?: string
+  city?: string
+  phone?: string
+  commercial_name?: string
+  need_id?: string
+  quantity: number
+  unit: string
+  status: string
+  created_at?: string
+}
+
+export interface ProcurementNeedItem {
+  key: string
+  product_id: string | null
+  product_name: string
+  unit: string
+  image_url?: string | null
+  last_purchase_price?: number
+  total_requested: number
+  physical_stock: number
+  reserved_stock: number
+  available_stock: number
+  to_purchase: number
+  ordered_pending: number
+  clients_count: number
+  needs_count: number
+  need_ids: string[]
+  clients: ProcurementNeedClient[]
+}
+
+export interface AchatsSummary {
+  besoins_a_acheter: number
+  produits_en_rupture: number
+  commandes_en_cours: number
+  total_qty_to_purchase?: number
 }
