@@ -5,6 +5,7 @@ import { useAppSnackbar as useSnackbar } from '../notifications/ToastProvider'
 import { Product } from '../../types'
 import { API_URL } from '../../services/api'
 import { useCart } from '../../contexts/CartContext'
+import { useFavorites } from '../../contexts/FavoritesContext'
 
 interface Props {
   product: Product
@@ -14,8 +15,11 @@ interface Props {
 const ProductCard: React.FC<Props> = ({ product, discountPercent }) => {
   const { addItem } = useCart()
   const { enqueueSnackbar } = useSnackbar()
-  const [favorite, setFavorite] = useState(false)
+  const { isFavorite, isPending, toggleFavorite } = useFavorites()
   const [justAdded, setJustAdded] = useState(false)
+
+  const favorite = isFavorite(product.id)
+  const favPending = isPending(product.id)
 
   const isOutOfStock = product.quantity <= 0 || product.stock_status === 'rupture'
   const slugOrId = product.slug || product.id
@@ -59,7 +63,12 @@ const ProductCard: React.FC<Props> = ({ product, discountPercent }) => {
           className="product-favorite"
           aria-label={`Favori : ${product.name_fr}`}
           aria-pressed={favorite}
-          onClick={() => setFavorite((f) => !f)}
+          disabled={favPending}
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            toggleFavorite(product)
+          }}
           style={{
             background: 'rgba(255,255,255,0.9)',
             border: '1px solid #e5e7eb',
@@ -67,8 +76,9 @@ const ProductCard: React.FC<Props> = ({ product, discountPercent }) => {
             height: 30,
             display: 'grid',
             placeItems: 'center',
-            cursor: 'pointer',
+            cursor: favPending ? 'wait' : 'pointer',
             color: favorite ? '#dc2626' : '#4b5563',
+            opacity: favPending ? 0.65 : 1,
           }}
         >
           <Heart size={15} fill={favorite ? 'currentColor' : 'none'} />

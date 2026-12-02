@@ -6,12 +6,14 @@ import {
 } from '@mui/material'
 import { Trash2, ShoppingBag, Plus, Minus, Leaf, ArrowRight } from 'lucide-react'
 import { useCart } from '../../../contexts/CartContext'
+import { useSettings } from '../../../contexts/SettingsContext'
 import { COLORS } from '../../../theme/theme'
 import { API_URL } from '../../../services/api'
 
 const CartPage: React.FC = () => {
   const navigate = useNavigate()
   const { items, removeItem, updateQuantity, totalPrice } = useCart()
+  const { computeDelivery } = useSettings()
 
   if (items.length === 0) {
     return (
@@ -51,7 +53,7 @@ const CartPage: React.FC = () => {
     )
   }
 
-  const deliveryFee = totalPrice >= 200 ? 0 : 15
+  const { deliveryFee, remainingForFreeDelivery, grandTotal } = computeDelivery(totalPrice)
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }} className="dfl-fade-in">
@@ -142,12 +144,12 @@ const CartPage: React.FC = () => {
                   Total
                 </Typography>
                 <Typography variant="h6" sx={{ fontWeight: 800, color: COLORS.primaryGreen }}>
-                  {(totalPrice + deliveryFee).toFixed(2)} DH
+                  {grandTotal.toFixed(2)} DH
                 </Typography>
               </Box>
-              {totalPrice < 200 && (
+              {remainingForFreeDelivery > 0 && (
                 <Typography variant="caption" sx={{ color: COLORS.textSecondary, display: 'block', mb: 2 }}>
-                  Ajoutez {(200 - totalPrice).toFixed(2)} DH pour bénéficier de la livraison gratuite
+                  Ajoutez {remainingForFreeDelivery.toFixed(2)} DH pour bénéficier de la livraison gratuite
                 </Typography>
               )}
               <Button

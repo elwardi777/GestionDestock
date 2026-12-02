@@ -7,6 +7,9 @@ import App from './App'
 import { ThemeModeProvider } from './contexts/ThemeModeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { CartProvider } from './contexts/CartContext'
+import { FavoritesProvider } from './contexts/FavoritesContext'
+import { SettingsProvider } from './contexts/SettingsContext'
+import ScrollToTop from './components/common/ScrollToTop'
 import { ToastProvider } from './components/notifications/ToastProvider'
 import { GlobalLiveSync } from './ws'
 import './index.css'
@@ -29,10 +32,15 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <CssBaseline />
         <ToastProvider>
           <BrowserRouter>
+            <ScrollToTop />
             <AuthProvider>
-              <CartProvider>
-                <App />
-              </CartProvider>
+              <SettingsProvider>
+                <CartProvider>
+                  <FavoritesProvider>
+                    <App />
+                  </FavoritesProvider>
+                </CartProvider>
+              </SettingsProvider>
             </AuthProvider>
           </BrowserRouter>
         </ToastProvider>

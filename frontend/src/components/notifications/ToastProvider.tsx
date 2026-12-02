@@ -18,9 +18,12 @@ interface ToastContextValue {
 const DEFAULT_DURATIONS: Record<ToastType, number> = {
   success: 4000,
   info: 4000,
-  warning: 6000,
-  error: 7000,
+  warning: 4000,
+  error: 4000,
 }
+
+const MAX_VISIBLE_TOASTS = 3
+const DUPLICATE_WINDOW_MS = 1500
 
 const DEFAULT_TITLES: Record<ToastType, string> = {
   success: 'Succès',
@@ -33,22 +36,40 @@ const ToastContext = createContext<ToastContextValue | null>(null)
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastData[]>([])
+  const queueRef = useRef<ToastData[]>([])
+  const recentKeysRef = useRef<Map<string, number>>(new Map())
   const counterRef = useRef(0)
 
   const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id))
+    setToasts((prev) => {
+      const remaining = prev.filter((t) => t.id !== id)
+      if (remaining.length < MAX_VISIBLE_TOASTS && queueRef.current.length > 0) {
+        const next = queueRef.current.shift()!
+        return [...remaining, next]
+      }
+      return remaining
+    })
   }, [])
 
   const clearToasts = useCallback(() => {
+    queueRef.current = []
     setToasts([])
   }, [])
 
   const showToast = useCallback((options: ShowToastOptions): string => {
     const type: ToastType = options.type || 'info'
+    const dedupeKey = `${type}:${options.title}:${options.message || ''}`
+    const now = Date.now()
+    const lastSeen = recentKeysRef.current.get(dedupeKey)
+    if (lastSeen && now - lastSeen < DUPLICATE_WINDOW_MS) {
+      return ''
+    }
+    recentKeysRef.current.set(dedupeKey, now)
+
     const duration =
       options.duration !== undefined ? options.duration : DEFAULT_DURATIONS[type]
     counterRef.current += 1
-    const id = `dfl-toast-${Date.now()}-${counterRef.current}`
+    const id = `dfl-toast-${now}-${counterRef.current}`
     const nextToast: ToastData = {
       id,
       type,
@@ -56,7 +77,13 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       message: options.message,
       duration,
     }
-    setToasts((prev) => [...prev.slice(-4), nextToast])
+    setToasts((prev) => {
+      if (prev.length < MAX_VISIBLE_TOASTS) {
+        return [...prev, nextToast]
+      }
+      queueRef.current.push(nextToast)
+      return prev
+    })
     return id
   }, [])
 

@@ -4,15 +4,20 @@ import { Box } from '@mui/material'
 import ClientHeader from './ClientHeader'
 import ClientFooter from './ClientFooter'
 import CartDrawer from '../../components/cart/CartDrawer'
+import MobileFloatingCart from '../../components/cart/MobileFloatingCart'
+import { PageTransition } from '../../components/common/Motion'
 
 const ClientLayout: React.FC = () => (
   <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: '#FFFFFF' }}>
     <ClientHeader />
     <Box component="main" sx={{ flexGrow: 1 }}>
-      <Outlet />
+      <PageTransition>
+        <Outlet />
+      </PageTransition>
     </Box>
     <ClientFooter />
     <CartDrawer />
+    <MobileFloatingCart />
   </Box>
 )
 

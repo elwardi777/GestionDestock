@@ -179,6 +179,7 @@ export const TOPIC_QUERY_KEYS: Record<string, string[][]> = {
     ['orders'],
     ['admin-orders'],
     ['my-orders'],
+    ['my-order-stats'],
     ['dashboard-stats'],
     ['finance-summary'],
     ['finance-chart'],
@@ -246,6 +247,10 @@ export const TOPIC_QUERY_KEYS: Record<string, string[][]> = {
   ],
   notifications: [
     ['notifications'],
+  ],
+  settings: [
+    ['app-settings'],
+    ['settings'],
   ],
   audit: [
     ['audit-logs'],

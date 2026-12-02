@@ -6,6 +6,7 @@ import {
   Card,
   CardContent,
   Chip,
+  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
@@ -83,7 +84,6 @@ const STATUS_TABS = [
   { value: 'en_attente', label: 'En attente', Icon: Clock },
   { value: 'confirmee', label: 'Confirmées', Icon: CheckCircle2 },
   { value: 'en_preparation', label: 'En préparation', Icon: Package },
-  { value: 'prete_livraison', label: 'Prêtes à livrer', Icon: ShoppingCart },
   { value: 'en_livraison', label: 'En livraison', Icon: Truck },
   { value: 'livree', label: 'Livrées', Icon: CheckCircle2 },
   { value: 'annulee', label: 'Annulées', Icon: XCircle },
@@ -105,6 +105,7 @@ const OrdersPage: React.FC = () => {
   const [dateFilter, setDateFilter] = useState('')
   const [livreurFilter, setLivreurFilter] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('date_desc')
+  const [advancedOpen, setAdvancedOpen] = useState(false)
 
   const [detailOrder, setDetailOrder] = useState<Order | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -373,10 +374,10 @@ const OrdersPage: React.FC = () => {
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
             <TextField
               size="small"
-              placeholder="Rechercher par n° commande ou client..."
+              placeholder="Rechercher une commande ou un client..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              sx={{ flex: { sm: 2 }, width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 220 } }}
+              sx={{ flex: { sm: 2 }, width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 240 } }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -386,7 +387,7 @@ const OrdersPage: React.FC = () => {
               }}
             />
 
-            <FormControl size="small" sx={{ minWidth: 155 }}>
+            <FormControl size="small" sx={{ minWidth: 160 }}>
               <InputLabel>Statut</InputLabel>
               <Select
                 value={statusFilter}
@@ -403,23 +404,6 @@ const OrdersPage: React.FC = () => {
               </Select>
             </FormControl>
 
-            <FormControl size="small" sx={{ minWidth: 145 }}>
-              <InputLabel>Ville</InputLabel>
-              <Select
-                value={cityFilter}
-                onChange={(e) => setCityFilter(e.target.value)}
-                label="Ville"
-                startAdornment={<MapPin size={14} color="#78847C" style={{ marginRight: 6 }} />}
-              >
-                <MenuItem value="">Toutes les villes</MenuItem>
-                {availableCities.map((c) => (
-                  <MenuItem key={c} value={c}>
-                    {c}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
             <TextField
               size="small"
               type="date"
@@ -427,41 +411,28 @@ const OrdersPage: React.FC = () => {
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
               InputLabelProps={{ shrink: true }}
-              sx={{ minWidth: 150 }}
+              sx={{ minWidth: 155 }}
             />
 
-            <FormControl size="small" sx={{ minWidth: 170 }}>
-              <InputLabel>Livreur</InputLabel>
-              <Select
-                value={livreurFilter}
-                onChange={(e) => setLivreurFilter(e.target.value)}
-                label="Livreur"
-                startAdornment={<Truck size={14} color="#78847C" style={{ marginRight: 6 }} />}
-              >
-                <MenuItem value="">Tous les livreurs</MenuItem>
-                <MenuItem value="__unassigned__">Non assigné</MenuItem>
-                {(livreurs || []).map((l: any) => (
-                  <MenuItem key={l.id} value={l.id}>
-                    {l.full_name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            <FormControl size="small" sx={{ minWidth: 175 }}>
-              <InputLabel>Trier</InputLabel>
-              <Select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                label="Trier"
-                startAdornment={<ArrowUpDown size={14} color="#78847C" style={{ marginRight: 6 }} />}
-              >
-                <MenuItem value="date_desc">Plus récentes</MenuItem>
-                <MenuItem value="date_asc">Plus anciennes</MenuItem>
-                <MenuItem value="total_desc">Total décroissant</MenuItem>
-                <MenuItem value="total_asc">Total croissant</MenuItem>
-              </Select>
-            </FormControl>
+            <Button
+              size="small"
+              variant={advancedOpen ? 'contained' : 'outlined'}
+              startIcon={<SlidersHorizontal size={14} />}
+              onClick={() => setAdvancedOpen((p) => !p)}
+              sx={{
+                height: 40,
+                borderRadius: '8px',
+                textTransform: 'none',
+                fontWeight: 600,
+                borderColor: '#E3EAE5',
+                bgcolor: advancedOpen ? '#E8F5E9' : '#FFFFFF',
+                color: '#174B32',
+                boxShadow: 'none',
+                '&:hover': { bgcolor: '#E8F5E9', borderColor: '#218C35', boxShadow: 'none' },
+              }}
+            >
+              Filtres avancés
+            </Button>
 
             {hasActiveFilters && (
               <Tooltip title="Réinitialiser tous les filtres">
@@ -470,13 +441,67 @@ const OrdersPage: React.FC = () => {
                   variant="outlined"
                   startIcon={<RefreshCw size={14} />}
                   onClick={resetFilters}
-                  sx={{ borderColor: '#E3EAE5', color: '#174B32', borderRadius: '8px', height: 40 }}
+                  sx={{ borderColor: '#E3EAE5', color: '#174B32', borderRadius: '8px', height: 40, textTransform: 'none' }}
                 >
                   Réinitialiser
                 </Button>
               </Tooltip>
             )}
           </Box>
+
+          <Collapse in={advancedOpen}>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', pt: 1.75, mt: 1.75, borderTop: '1px solid #EEF3EF' }}>
+              <FormControl size="small" sx={{ minWidth: 165 }}>
+                <InputLabel>Ville</InputLabel>
+                <Select
+                  value={cityFilter}
+                  onChange={(e) => setCityFilter(e.target.value)}
+                  label="Ville"
+                  startAdornment={<MapPin size={14} color="#78847C" style={{ marginRight: 6 }} />}
+                >
+                  <MenuItem value="">Toutes les villes</MenuItem>
+                  {availableCities.map((c) => (
+                    <MenuItem key={c} value={c}>
+                      {c}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              <FormControl size="small" sx={{ minWidth: 185 }}>
+                <InputLabel>Livreur</InputLabel>
+                <Select
+                  value={livreurFilter}
+                  onChange={(e) => setLivreurFilter(e.target.value)}
+                  label="Livreur"
+                  startAdornment={<Truck size={14} color="#78847C" style={{ marginRight: 6 }} />}
+                >
+                  <MenuItem value="">Tous les livreurs</MenuItem>
+                  <MenuItem value="__unassigned__">Non assigné</MenuItem>
+                  {(livreurs || []).map((l: any) => (
+                    <MenuItem key={l.id} value={l.id}>
+                      {l.full_name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              <FormControl size="small" sx={{ minWidth: 185 }}>
+                <InputLabel>Trier</InputLabel>
+                <Select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  label="Trier"
+                  startAdornment={<ArrowUpDown size={14} color="#78847C" style={{ marginRight: 6 }} />}
+                >
+                  <MenuItem value="date_desc">Plus récentes</MenuItem>
+                  <MenuItem value="date_asc">Plus anciennes</MenuItem>
+                  <MenuItem value="total_desc">Total décroissant</MenuItem>
+                  <MenuItem value="total_asc">Total croissant</MenuItem>
+                </Select>
+              </FormControl>
+            </Box>
+          </Collapse>
         </CardContent>
       </Card>
 
@@ -512,25 +537,19 @@ const OrdersPage: React.FC = () => {
           }}
         >
           <colgroup>
-            <col style={{ width: '15%' }} />
-            <col style={{ width: '17%' }} />
-            <col style={{ width: '9%' }} />
-            <col style={{ width: '11%' }} />
-            <col style={{ width: '9%' }} />
+            <col style={{ width: '20%' }} />
+            <col style={{ width: '28%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '16%' }} />
             <col style={{ width: '12%' }} />
-            <col style={{ width: '12%' }} />
-            <col style={{ width: '7.5%' }} />
-            <col style={{ width: '7.5%' }} />
+            <col style={{ width: '10%' }} />
           </colgroup>
           <TableHead>
             <TableRow>
-              <TableCell>Numéro de commande</TableCell>
+              <TableCell>N° de commande</TableCell>
               <TableCell>Client</TableCell>
-              <TableCell>Ville</TableCell>
-              <TableCell>Créneau de livraison</TableCell>
               <TableCell align="right">Total</TableCell>
               <TableCell align="center">Statut</TableCell>
-              <TableCell>Livreur</TableCell>
               <TableCell>Date</TableCell>
               <TableCell align="center">Actions</TableCell>
             </TableRow>
@@ -539,7 +558,7 @@ const OrdersPage: React.FC = () => {
             {isLoading &&
               Array.from({ length: 5 }).map((_, idx) => (
                 <TableRow key={idx}>
-                  {Array.from({ length: 9 }).map((__, cIdx) => (
+                  {Array.from({ length: 6 }).map((__, cIdx) => (
                     <TableCell key={cIdx}>
                       <Skeleton variant="text" height={24} />
                     </TableCell>
@@ -604,27 +623,9 @@ const OrdersPage: React.FC = () => {
                     </Box>
                   </TableCell>
 
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <MapPin size={13} color="#78847C" style={{ flexShrink: 0 }} />
-                      <Typography variant="body2" sx={{ fontSize: '0.78rem', color: '#192B21' }}>
-                        {order.delivery_city}
-                      </Typography>
-                    </Box>
-                  </TableCell>
-
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <Clock size={13} color="#78847C" style={{ flexShrink: 0 }} />
-                      <Typography variant="body2" sx={{ fontSize: '0.76rem', color: '#192B21' }}>
-                        {order.delivery_time_slot}
-                      </Typography>
-                    </Box>
-                  </TableCell>
-
                   <TableCell align="right">
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#218C35', fontSize: '0.84rem', whiteSpace: 'nowrap' }}>
-                      {Number(order.total).toFixed(0)} DH
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#087A3D', fontSize: '0.86rem', whiteSpace: 'nowrap' }}>
+                      {Number(order.total).toFixed(2)} DH
                     </Typography>
                   </TableCell>
 
@@ -633,59 +634,28 @@ const OrdersPage: React.FC = () => {
                   </TableCell>
 
                   <TableCell>
-                    {order.livreur_name ? (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
-                        <Avatar sx={{ bgcolor: '#174B32', width: 24, height: 24, fontSize: '0.68rem', flexShrink: 0 }}>
-                          {order.livreur_name.charAt(0).toUpperCase()}
-                        </Avatar>
-                        <Typography variant="body2" sx={{ fontSize: '0.76rem', color: '#192B21', overflowWrap: 'anywhere' }}>
-                          {order.livreur_name}
-                        </Typography>
-                      </Box>
-                    ) : (
-                      <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, color: '#78847C' }}>
-                        <UserRound size={13} />
-                        <Typography variant="caption" sx={{ fontStyle: 'italic' }}>
-                          Non assigné
-                        </Typography>
-                      </Box>
-                    )}
-                  </TableCell>
-
-                  <TableCell>
-                    <Typography variant="caption" sx={{ color: '#78847C', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                    <Typography variant="caption" sx={{ color: '#78847C', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
                       {new Date(order.created_at).toLocaleDateString('fr-FR')}
                     </Typography>
                   </TableCell>
 
                   <TableCell align="center" onClick={(e) => e.stopPropagation()}>
-                    <Box sx={{ display: 'flex', gap: 0.25, justifyContent: 'center' }}>
-                      <Tooltip title="Voir les détails">
-                        <IconButton
-                          size="small"
-                          onClick={() => setDetailOrder(order)}
-                          sx={{ color: '#218C35', p: 0.5 }}
-                        >
-                          <Eye size={15} />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Plus d'actions">
-                        <IconButton
-                          size="small"
-                          onClick={(e) => setMenuState({ anchorEl: e.currentTarget, order })}
-                          sx={{ color: '#174B32', p: 0.5 }}
-                        >
-                          <MoreHorizontal size={16} />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
+                    <Tooltip title="Actions">
+                      <IconButton
+                        size="small"
+                        onClick={(e) => setMenuState({ anchorEl: e.currentTarget, order })}
+                        sx={{ color: '#174B32', p: 0.6 }}
+                      >
+                        <MoreHorizontal size={18} />
+                      </IconButton>
+                    </Tooltip>
                   </TableCell>
                 </TableRow>
               ))}
 
             {!isLoading && filteredOrders.length === 0 && (
               <TableRow>
-                <TableCell colSpan={9} align="center" sx={{ py: 6 }}>
+                <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
                   <Package size={36} color="#9FB3A6" style={{ marginBottom: 8 }} />
                   <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#192B21' }}>
                     Aucune commande trouvée

@@ -18,6 +18,12 @@ export interface User {
   last_login?: string
 }
 
+export interface ProductImage {
+  url: string
+  isPrimary: boolean
+  order: number
+}
+
 export interface Product {
   id: string
   slug?: string
@@ -37,6 +43,7 @@ export interface Product {
   is_active: boolean
   is_visible: boolean
   image_url?: string
+  images?: ProductImage[]
   created_at: string
 }
 

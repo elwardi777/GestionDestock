@@ -43,6 +43,8 @@ async def adjust_stock(
     reason = data.get("reason", "")
     unit_cost = data.get("unit_cost")
     
+    if not product_id or not ObjectId.is_valid(product_id):
+        raise HTTPException(status_code=400, detail="Identifiant produit invalide")
     product = await db.products.find_one({"_id": ObjectId(product_id)})
     if not product:
         raise HTTPException(status_code=404, detail="Produit introuvable")

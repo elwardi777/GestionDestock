@@ -88,6 +88,10 @@ async def create_indexes():
     await db.user_sessions.create_index("user_id")
     await db.user_sessions.create_index("is_active")
     await db.user_sessions.create_index("last_seen")
+    # Favorites
+    await db.favorites.create_index([("user_id", 1), ("product_id", 1)], unique=True)
+    # Settings (single authoritative document)
+    await db.settings.create_index("key", unique=True)
 
 
 async def initialize_defaults():

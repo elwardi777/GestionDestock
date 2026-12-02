@@ -7,7 +7,12 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem,
   Select, FormControl, InputLabel, Switch, FormControlLabel, Alert, Chip
 } from '@mui/material'
-import { Plus, Pencil, Trash2, Image, Leaf } from 'lucide-react'
+import { Plus, Pencil, Trash2, Image, Leaf, FolderTree } from 'lucide-react'
+import CategoriesManagerDialog from './CategoriesManagerDialog'
+import ProductImageGalleryManager, {
+  GalleryItem,
+  resolveProductImgSrc,
+} from '../../../components/products/ProductImageGalleryManager'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
 import { productsApi, categoriesApi } from '../../../services/api'
@@ -40,9 +45,9 @@ const AdminProductsPageContent: React.FC = () => {
   const queryClient = useQueryClient()
   const [dialog, setDialog] = useState<{ open: boolean; product?: Product }>({ open: false })
   const [form, setForm] = useState({ ...DEFAULT_FORM })
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([])
   const [search, setSearch] = useState('')
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
 
   const { data: rawCategories, isLoading: categoriesLoading, isError: categoriesError } = useQuery({
     queryKey: ['all-categories'],
@@ -121,8 +126,7 @@ const AdminProductsPageContent: React.FC = () => {
 
   const openCreate = () => {
     setForm({ ...DEFAULT_FORM })
-    setImageFile(null)
-    setImagePreview(null)
+    setGalleryItems([])
     setDialog({ open: true })
   }
 
@@ -140,23 +144,45 @@ const AdminProductsPageContent: React.FC = () => {
       is_active: product.is_active,
       is_visible: product.is_visible,
     })
-    setImageFile(null)
-    setImagePreview(product.image_url ? `${API_URL}${product.image_url}` : null)
+    const existingGallery: GalleryItem[] =
+      product.images && product.images.length > 0
+        ? product.images.map((img, idx) => ({
+            id: `existing_${idx}_${img.url}`,
+            url: img.url,
+            preview: resolveProductImgSrc(img.url),
+            isPrimary: img.isPrimary,
+            order: img.order ?? idx,
+          }))
+        : product.image_url
+        ? [
+            {
+              id: `existing_0_${product.image_url}`,
+              url: product.image_url,
+              preview: resolveProductImgSrc(product.image_url),
+              isPrimary: true,
+              order: 0,
+            },
+          ]
+        : []
+    setGalleryItems(existingGallery)
     setDialog({ open: true, product })
-  }
-
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      setImageFile(file)
-      setImagePreview(URL.createObjectURL(file))
-    }
   }
 
   const handleSubmit = () => {
     const fd = new FormData()
     Object.entries(form).forEach(([k, v]) => fd.append(k, String(v)))
-    if (imageFile) fd.append('image', imageFile)
+
+    let uploadIdx = 0
+    const meta = galleryItems.map((item, idx) => {
+      if (item.file) {
+        fd.append('images', item.file)
+        const entry = { uploadIndex: uploadIdx, isPrimary: item.isPrimary, order: idx }
+        uploadIdx += 1
+        return entry
+      }
+      return { url: item.url, isPrimary: item.isPrimary, order: idx }
+    })
+    fd.append('gallery_meta', JSON.stringify(meta))
 
     if (dialog.product) {
       updateMutation.mutate({ id: dialog.product.id, data: fd })
@@ -179,10 +205,26 @@ const AdminProductsPageContent: React.FC = () => {
             {productsData?.total || 0} produits au total
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<Plus size={16} />} onClick={openCreate}
-          sx={{ bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen } }}>
-          + Ajouter un Produit
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+          <Button
+            variant="outlined"
+            startIcon={<FolderTree size={16} />}
+            onClick={() => setCategoriesOpen(true)}
+            sx={{
+              borderColor: COLORS.primaryGreen,
+              color: COLORS.primaryGreen,
+              textTransform: 'none',
+              fontWeight: 600,
+              '&:hover': { borderColor: COLORS.darkGreen, bgcolor: '#E8F5EC' },
+            }}
+          >
+            Gérer les catégories
+          </Button>
+          <Button variant="contained" startIcon={<Plus size={16} />} onClick={openCreate}
+            sx={{ bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen } }}>
+            + Ajouter un Produit
+          </Button>
+        </Box>
       </Box>
 
       <Card sx={{ mb: 2 }}>
@@ -272,23 +314,13 @@ const AdminProductsPageContent: React.FC = () => {
         <DialogTitle>{dialog.product ? 'Modifier le produit' : 'Ajouter un produit'}</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <Grid container spacing={2}>
-            {/* Image upload */}
+            {/* Multi-image gallery manager */}
             <Grid item xs={12}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Box sx={{
-                  width: 100, height: 100, borderRadius: 2, bgcolor: COLORS.lightGreen,
-                  border: `2px dashed ${COLORS.border}`, overflow: 'hidden',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {imagePreview ? (
-                    <img src={imagePreview} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  ) : <Image size={28} color={COLORS.textSecondary} />}
-                </Box>
-                <Button variant="outlined" component="label" startIcon={<Image size={16} />}>
-                  Choisir une image
-                  <input type="file" hidden accept="image/*" onChange={handleImageChange} />
-                </Button>
-              </Box>
+              <ProductImageGalleryManager
+                items={galleryItems}
+                onChange={setGalleryItems}
+                uploading={createMutation.isPending || updateMutation.isPending}
+              />
             </Grid>
 
             <Grid item xs={12} sm={6}>
@@ -389,6 +421,15 @@ const AdminProductsPageContent: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      <CategoriesManagerDialog
+        open={categoriesOpen}
+        onClose={() => setCategoriesOpen(false)}
+        products={productsData?.products || []}
+        onCategoriesChanged={() => {
+          queryClient.invalidateQueries({ queryKey: ['admin-categories'] })
+          queryClient.invalidateQueries({ queryKey: ['admin-products'] })
+        }}
+      />
     </Box>
   )
 }

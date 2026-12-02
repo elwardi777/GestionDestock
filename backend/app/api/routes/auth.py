@@ -81,6 +81,8 @@ async def refresh_token(request: RefreshRequest, db=Depends(get_database)):
     
     user_id = payload.get("sub")
     sid = payload.get("sid")
+    if not user_id or not ObjectId.is_valid(user_id):
+        raise HTTPException(status_code=401, detail="Refresh token invalide")
     user = await db.users.find_one({"_id": ObjectId(user_id)})
     if not user or not user.get("is_active", True):
         raise HTTPException(status_code=401, detail="Utilisateur introuvable ou inactif")

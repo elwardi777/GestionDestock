@@ -142,7 +142,7 @@ const ClientHeader: React.FC = () => {
   }
 
   const handleLogout = async () => {
-    setAccountAnchor(null)
+    setAccountOpen(false)
     await logout()
   }
 
@@ -181,11 +181,11 @@ const ClientHeader: React.FC = () => {
                   objectFit: 'contain',
                   display: 'block',
                   borderRadius: '999px',
-                  filter: 'drop-shadow(0 3px 10px rgba(8, 122, 61, 0.22))',
-                  transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease',
+                  filter: 'drop-shadow(0 4px 12px rgba(0, 0, 0, 0.2))',
+                  transition: 'transform 0.3s ease, filter 0.3s ease',
                   '&:hover': {
-                    transform: 'scale(1.05)',
-                    filter: 'drop-shadow(0 5px 16px rgba(34, 197, 94, 0.38))',
+                    transform: 'scale(1.04)',
+                    filter: 'drop-shadow(0 6px 18px rgba(32, 182, 90, 0.35))',
                   },
                   '@media (prefers-reduced-motion: reduce)': {
                     transition: 'none',

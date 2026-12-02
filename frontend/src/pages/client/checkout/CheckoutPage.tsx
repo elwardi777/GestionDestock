@@ -1,13 +1,14 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Container, Box, Typography, Card, CardContent, Grid,
+  Alert, Container, Box, Typography, Card, CardContent, Grid,
   TextField, Button, MenuItem, Select, InputLabel, FormControl,
   Divider
 } from '@mui/material'
 import { CreditCard } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCart } from '../../../contexts/CartContext'
+import { useSettings } from '../../../contexts/SettingsContext'
 import { ordersApi } from '../../../services/api'
 import { COLORS } from '../../../theme/theme'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
@@ -18,6 +19,7 @@ const CheckoutPage: React.FC = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { items, totalPrice, clearCart } = useCart()
+  const { computeDelivery, refetchSettings } = useSettings()
   const { enqueueSnackbar } = useSnackbar()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({
@@ -28,11 +30,21 @@ const CheckoutPage: React.FC = () => {
     notes: '',
   })
 
-  const deliveryFee = totalPrice >= 200 ? 0 : 15
-  const total = totalPrice + deliveryFee
+  useEffect(() => {
+    refetchSettings()
+  }, [refetchSettings])
+
+  const { deliveryFee, grandTotal: total, minOrderAmount, meetsMinOrder } = computeDelivery(totalPrice)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (loading) return
+    if (!meetsMinOrder) {
+      enqueueSnackbar(`Le montant minimum de commande est de ${minOrderAmount.toFixed(2)} DH`, {
+        variant: 'warning',
+      })
+      return
+    }
     setLoading(true)
     try {
       const orderData = {
@@ -43,6 +55,7 @@ const CheckoutPage: React.FC = () => {
       const res = await ordersApi.create(orderData)
       clearCart()
       queryClient.invalidateQueries({ queryKey: ['my-orders'] })
+      queryClient.invalidateQueries({ queryKey: ['my-order-stats'] })
       enqueueSnackbar(`Commande ${res.data.order_number} créée avec succès!`, { variant: 'success' })
       navigate('/mes-commandes')
     } catch (err: any) {
@@ -93,7 +106,13 @@ const CheckoutPage: React.FC = () => {
                     Paiement à la livraison en espèces
                   </Typography>
                 </Box>
-                <Button fullWidth type="submit" variant="contained" size="large" disabled={loading} sx={{ mt: 2.5, bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen }, fontWeight: 700 }}>
+                {!meetsMinOrder && (
+                  <Alert severity="warning" sx={{ mt: 2 }}>
+                    Le montant minimum de commande est de {minOrderAmount.toFixed(2)} DH (il manque{' '}
+                    {(minOrderAmount - totalPrice).toFixed(2)} DH).
+                  </Alert>
+                )}
+                <Button fullWidth type="submit" variant="contained" size="large" disabled={loading || !meetsMinOrder || items.length === 0} sx={{ mt: 2.5, bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen }, fontWeight: 700 }}>
                   {loading ? 'Envoi en cours...' : `Confirmer la commande — ${total.toFixed(2)} DH`}
                 </Button>
               </form>

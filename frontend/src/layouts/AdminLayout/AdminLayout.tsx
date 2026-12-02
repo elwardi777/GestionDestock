@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { Box } from '@mui/material'
 import AdminSidebar from './AdminSidebar'
 import AdminHeader from './AdminHeader'
+import { PageTransition } from '../../components/common/Motion'
 
 const SIDEBAR_WIDTH = 264
 const SIDEBAR_WIDTH_COLLAPSED = 80
@@ -70,7 +71,9 @@ const AdminLayout: React.FC = () => {
             mx: 'auto',
           }}
         >
-          <Outlet />
+          <PageTransition>
+            <Outlet />
+          </PageTransition>
         </Box>
       </Box>
     </Box>

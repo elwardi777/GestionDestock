@@ -29,7 +29,7 @@ async def get_current_user(
         )
     
     user_id = payload.get("sub")
-    if not user_id:
+    if not user_id or not ObjectId.is_valid(user_id):
         raise HTTPException(status_code=401, detail="Token invalide")
     
     user = await db.users.find_one({"_id": ObjectId(user_id)})
@@ -69,7 +69,7 @@ async def get_current_user_optional(
     if not payload:
         return None
     user_id = payload.get("sub")
-    if not user_id:
+    if not user_id or not ObjectId.is_valid(user_id):
         return None
     user = await db.users.find_one({"_id": ObjectId(user_id)})
     return user

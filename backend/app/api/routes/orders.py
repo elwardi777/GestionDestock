@@ -18,10 +18,15 @@ async def create_order(
     current_user=Depends(get_current_user),
     db=Depends(get_database)
 ):
+    if not request.items:
+        raise HTTPException(status_code=400, detail="La commande doit contenir au moins un produit")
+
     items = []
     total = 0
     
     for item in request.items:
+        if not ObjectId.is_valid(item.product_id):
+            raise HTTPException(status_code=400, detail=f"Identifiant produit invalide: {item.product_id}")
         product = await db.products.find_one({"_id": ObjectId(item.product_id)})
         if not product:
             raise HTTPException(status_code=404, detail=f"Produit introuvable: {item.product_id}")
@@ -43,22 +48,30 @@ async def create_order(
         })
     
     app_settings = await db.settings.find_one({"key": "app_settings"})
-    delivery_fee = 0
-    if app_settings:
-        threshold = app_settings.get("free_delivery_threshold", 200)
-        fee = app_settings.get("delivery_fee", 15)
-        delivery_fee = 0 if total >= threshold else fee
-    
-    grand_total = total + delivery_fee
-    
+    min_order_amount = float(app_settings.get("min_order_amount", 50) if app_settings else 50)
+    threshold = float(app_settings.get("free_delivery_threshold", 200) if app_settings else 200)
+    fee = float(app_settings.get("delivery_fee", 15) if app_settings else 15)
+
+    subtotal = round(total, 2)
+    if min_order_amount > 0 and subtotal < min_order_amount:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Le montant minimum de commande est de {min_order_amount:.2f} DH"
+        )
+
+    delivery_fee = 0.0 if (threshold > 0 and subtotal >= threshold) else round(fee, 2)
+    grand_total = round(subtotal + delivery_fee, 2)
+
     order_doc = {
         "order_number": generate_order_number(),
         "customer_id": str(current_user["_id"]),
         "customer_name": current_user["full_name"],
         "customer_phone": request.delivery_phone,
         "items": items,
-        "subtotal": total,
+        "subtotal": subtotal,
         "delivery_fee": delivery_fee,
+        "applied_free_delivery_threshold": threshold,
+        "applied_min_order_amount": min_order_amount,
         "total": grand_total,
         "delivery_address": request.delivery_address,
         "delivery_city": request.delivery_city,
@@ -73,11 +86,20 @@ async def create_order(
         "updated_at": now_utc(),
     }
     
+    deducted_items = []
     for item in request.items:
-        await db.products.update_one(
-            {"_id": ObjectId(item.product_id)},
+        res = await db.products.update_one(
+            {"_id": ObjectId(item.product_id), "quantity": {"$gte": item.quantity}},
             {"$inc": {"quantity": -item.quantity}, "$set": {"updated_at": now_utc()}}
         )
+        if res.matched_count == 0:
+            for prev in deducted_items:
+                await db.products.update_one(
+                    {"_id": ObjectId(prev.product_id)},
+                    {"$inc": {"quantity": prev.quantity}, "$set": {"updated_at": now_utc()}}
+                )
+            raise HTTPException(status_code=400, detail="Stock insuffisant pour finaliser la commande")
+        deducted_items.append(item)
     
     result = await db.orders.insert_one(order_doc)
     order_doc["_id"] = result.inserted_id
@@ -142,8 +164,40 @@ async def list_orders(
     return {"total": total, "page": page, "limit": limit, "orders": [serialize_doc(o) for o in orders]}
 
 
+@router.get("/my-stats")
+async def get_my_order_stats(
+    current_user=Depends(get_current_user),
+    db=Depends(get_database)
+):
+    customer_id = str(current_user["_id"])
+    orders = await db.orders.find(
+        {"customer_id": customer_id},
+        {"status": 1, "total": 1}
+    ).to_list(length=5000)
+
+    total = len(orders)
+    delivered = sum(1 for o in orders if o.get("status") == "livree")
+    cancelled_statuses = {"annulee", "rejetee", "non_livree"}
+    in_progress = sum(
+        1 for o in orders
+        if o.get("status") not in (cancelled_statuses | {"livree"})
+    )
+    total_spent = round(
+        sum(float(o.get("total") or 0) for o in orders if o.get("status") not in cancelled_statuses),
+        2
+    )
+    return {
+        "total": total,
+        "delivered": delivered,
+        "inProgress": in_progress,
+        "totalSpent": total_spent,
+    }
+
+
 @router.get("/{order_id}")
 async def get_order(order_id: str, current_user=Depends(get_current_user), db=Depends(get_database)):
+    if not ObjectId.is_valid(order_id):
+        raise HTTPException(status_code=400, detail="Identifiant commande invalide")
     order = await db.orders.find_one({"_id": ObjectId(order_id)})
     if not order:
         raise HTTPException(status_code=404, detail="Commande introuvable")
@@ -162,12 +216,19 @@ async def update_order_status(
     current_user=Depends(get_current_user),
     db=Depends(get_database)
 ):
+    if not ObjectId.is_valid(order_id):
+        raise HTTPException(status_code=400, detail="Identifiant commande invalide")
     order = await db.orders.find_one({"_id": ObjectId(order_id)})
     if not order:
         raise HTTPException(status_code=404, detail="Commande introuvable")
     
     role = current_user.get("role")
-    if role == "livreur" and order.get("livreur_id") != str(current_user["_id"]):
+    if role == "client":
+        if order.get("customer_id") != str(current_user["_id"]):
+            raise HTTPException(status_code=403, detail="Accès refusé")
+        if request.status != "annulee" or order.get("status") != "en_attente":
+            raise HTTPException(status_code=403, detail="Action non autorisée sur cette commande")
+    elif role == "livreur" and order.get("livreur_id") != str(current_user["_id"]):
         raise HTTPException(status_code=403, detail="Accès refusé")
     
     old_status = order["status"]
@@ -235,6 +296,8 @@ async def assign_livreur(
     current_user=Depends(require_permission("orders", "update")),
     db=Depends(get_database)
 ):
+    if not ObjectId.is_valid(order_id) or not ObjectId.is_valid(request.livreur_id):
+        raise HTTPException(status_code=400, detail="Identifiant invalide")
     livreur = await db.users.find_one({"_id": ObjectId(request.livreur_id), "role": "livreur"})
     if not livreur:
         raise HTTPException(status_code=404, detail="Livreur introuvable")

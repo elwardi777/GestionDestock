@@ -72,15 +72,42 @@ body {
   }
 }
 
-.dfl-fade-in {
-  animation: fadeInUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes dflPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.dfl-stagger-1 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both; }
-.dfl-stagger-2 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.09s both; }
-.dfl-stagger-3 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
-.dfl-stagger-4 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.19s both; }
-.dfl-stagger-5 { animation: fadeInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both; }
+.dfl-page-transition {
+  animation: dflPageEnter 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dfl-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.dfl-reveal--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.dfl-fade-in {
+  animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dfl-stagger-1 { animation: fadeInUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both; }
+.dfl-stagger-2 { animation: fadeInUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.11s both; }
+.dfl-stagger-3 { animation: fadeInUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.17s both; }
+.dfl-stagger-4 { animation: fadeInUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.23s both; }
+.dfl-stagger-5 { animation: fadeInUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.29s both; }
 
 .dfl-bg-zoom {
   animation: subtleBgZoom 24s ease-in-out infinite alternate;
@@ -183,6 +210,7 @@ input:-webkit-autofill:active {
   html {
     scroll-behavior: auto;
   }
+  .dfl-page-transition,
   .dfl-fade-in,
   .dfl-stagger-1,
   .dfl-stagger-2,

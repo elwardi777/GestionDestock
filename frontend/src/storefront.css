@@ -89,32 +89,16 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  overflow: hidden;
   padding: 4px 2px;
-}
-.sf-brand-logo-wrap::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -120%;
-  width: 55%;
-  height: 100%;
-  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
-  transform: skewX(-18deg);
-  pointer-events: none;
-  transition: left 0.55s ease;
-}
-.sf-brand:hover .sf-brand-logo-wrap::after {
-  left: 140%;
 }
 .sf-brand-logo {
   display: block;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18));
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.2));
+  transition: transform 0.3s ease, filter 0.3s ease;
 }
 .sf-brand:hover .sf-brand-logo {
-  transform: scale(1.06) translateY(-1px);
-  filter: drop-shadow(0 6px 14px rgba(76, 175, 80, 0.36));
+  transform: scale(1.04);
+  filter: drop-shadow(0 6px 18px rgba(32, 182, 90, 0.35));
 }
 .delivery-button { border: none; border-left: 1px solid color-mix(in oklab, var(--background) 25%, transparent); border-radius: 0; padding-left: 24px; display: flex; align-items: center; gap: 8px; color: inherit; height: 42px; text-align: left; background: transparent; cursor: pointer; }
 .delivery-button small, .account-button small { display: block; font-size: 10px; font-weight: 400; opacity: .8; margin-bottom: 3px; }
@@ -386,6 +370,9 @@
 .unit { color: var(--muted-foreground); font-size: 11px; margin: 5px 0; }
 .sf-product-carousel { display: flex; gap: 20px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; }
 .sf-product-carousel .product-card { flex: 0 0 215px; }
+.sf-product-carousel--continuous { display: block; overflow: hidden; }
+.sf-product-carousel--continuous .swiper-wrapper { transition-timing-function: linear !important; }
+.sf-product-carousel--continuous .sf-carousel-slide { width: 215px; flex-shrink: 0; }
 
 @media (min-width: 1600px) {
   .hero-card { padding: 52px 56px; }
@@ -405,6 +392,9 @@
   .category-grid { gap: 14px; }
   .category-picture { height: 120px; }
   .sf-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 899px) {
+  .bag-button { display: none; }
 }
 @media (max-width: 760px) {
   .shell { padding-left: 18px; padding-right: 18px; }

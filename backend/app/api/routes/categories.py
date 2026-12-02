@@ -93,6 +93,8 @@ async def update_category(
     current_user=Depends(require_permission("categories", "update")),
     db=Depends(get_database)
 ):
+    if not ObjectId.is_valid(cat_id):
+        raise HTTPException(status_code=400, detail="Identifiant catégorie invalide")
     update_data = request.model_dump()
     update_data["updated_at"] = now_utc()
     result = await db.categories.update_one({"_id": ObjectId(cat_id)}, {"$set": update_data})
@@ -111,6 +113,8 @@ async def delete_category(
     current_user=Depends(require_permission("categories", "delete")),
     db=Depends(get_database)
 ):
+    if not ObjectId.is_valid(cat_id):
+        raise HTTPException(status_code=400, detail="Identifiant catégorie invalide")
     result = await db.categories.delete_one({"_id": ObjectId(cat_id)})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Catégorie introuvable")

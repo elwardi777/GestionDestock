@@ -6,10 +6,122 @@ from app.utils.audit import log_action
 from app.core.config import settings
 from app.ws import notify_update
 from bson import ObjectId
-from typing import Optional
-import os, uuid, aiofiles
+from typing import List, Optional
+import json, os, uuid, aiofiles
 
 router = APIRouter()
+
+ALLOWED_IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.webp'}
+
+
+async def _save_product_image(file: UploadFile) -> str:
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail="Format d'image non supporté. Utilisez JPG, JPEG, PNG ou WEBP.",
+        )
+    content = await file.read()
+    if len(content) > settings.MAX_UPLOAD_SIZE:
+        raise HTTPException(
+            status_code=400,
+            detail="L'image dépasse la taille maximale autorisée (5 Mo).",
+        )
+    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    filename = f"{uuid.uuid4()}{ext}"
+    filepath = os.path.join(settings.UPLOAD_DIR, filename)
+    async with aiofiles.open(filepath, "wb") as f:
+        await f.write(content)
+    return f"/uploads/{filename}"
+
+
+def _delete_local_upload(url: Optional[str]) -> None:
+    if not url or not url.startswith("/uploads/"):
+        return
+    filename = url.replace("/uploads/", "", 1)
+    if "/" in filename or "\\" in filename or ".." in filename:
+        return
+    filepath = os.path.join(settings.UPLOAD_DIR, filename)
+    try:
+        if os.path.isfile(filepath):
+            os.remove(filepath)
+    except OSError:
+        pass
+
+
+def _normalize_product_images(doc: dict) -> dict:
+    imgs = doc.get("images")
+    if isinstance(imgs, list) and len(imgs) > 0:
+        primary = next((i for i in imgs if i.get("isPrimary")), imgs[0])
+        if primary and primary.get("url"):
+            doc["image_url"] = primary["url"]
+    elif doc.get("image_url"):
+        doc["images"] = [{"url": doc["image_url"], "isPrimary": True, "order": 0}]
+    else:
+        doc["images"] = []
+    return doc
+
+
+async def _build_gallery(
+    gallery_meta: Optional[str],
+    images: Optional[List[UploadFile]],
+    single_image: Optional[UploadFile],
+    existing_images: Optional[list] = None,
+):
+    uploaded_urls: List[str] = []
+    if images:
+        for f in images:
+            if f and f.filename:
+                uploaded_urls.append(await _save_product_image(f))
+
+    if gallery_meta:
+        try:
+            meta_items = json.loads(gallery_meta)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Métadonnées de galerie invalides")
+
+        result = []
+        for idx, item in enumerate(meta_items):
+            url = item.get("url")
+            upload_idx = item.get("uploadIndex")
+            if upload_idx is not None and 0 <= int(upload_idx) < len(uploaded_urls):
+                url = uploaded_urls[int(upload_idx)]
+            if url:
+                result.append({
+                    "url": url,
+                    "isPrimary": bool(item.get("isPrimary", False)),
+                    "order": int(item.get("order", idx)),
+                })
+
+        result.sort(key=lambda x: x["order"])
+        for i, img in enumerate(result):
+            img["order"] = i
+
+        if result:
+            has_primary = any(img["isPrimary"] for img in result)
+            if not has_primary:
+                result[0]["isPrimary"] = True
+            else:
+                found = False
+                for img in result:
+                    if img["isPrimary"] and not found:
+                        found = True
+                    elif img["isPrimary"]:
+                        img["isPrimary"] = False
+        return result
+
+    # Fallback: no gallery_meta provided
+    if uploaded_urls:
+        return [
+            {"url": u, "isPrimary": i == 0, "order": i}
+            for i, u in enumerate(uploaded_urls)
+        ]
+
+    if single_image and single_image.filename:
+        url = await _save_product_image(single_image)
+        return [{"url": url, "isPrimary": True, "order": 0}]
+
+    return existing_images if existing_images is not None else []
 
 
 def get_stock_status(quantity: float, threshold: float) -> str:
@@ -65,7 +177,7 @@ async def list_products(
     show_purchase_price = _can_view_purchase_price(current_user)
     result = []
     for p in products:
-        p_dict = serialize_doc(p)
+        p_dict = _normalize_product_images(serialize_doc(p))
         if not show_purchase_price:
             p_dict.pop("purchase_price", None)
         p_dict["stock_status"] = get_stock_status(p.get("quantity", 0), p.get("stock_threshold", 5))
@@ -106,7 +218,7 @@ async def list_public_products(
     products = await db.products.find(query).skip(skip).limit(limit).to_list(length=limit)
     result = []
     for p in products:
-        p_dict = serialize_doc(p)
+        p_dict = _normalize_product_images(serialize_doc(p))
         p_dict.pop("purchase_price", None)
         p_dict["stock_status"] = get_stock_status(p.get("quantity", 0), p.get("stock_threshold", 5))
         result.append(p_dict)
@@ -126,7 +238,7 @@ async def get_product(
         product = await db.products.find_one({"slug": product_id})
     if not product:
         raise HTTPException(status_code=404, detail="Produit introuvable")
-    p_dict = serialize_doc(product)
+    p_dict = _normalize_product_images(serialize_doc(product))
     if not _can_view_purchase_price(current_user):
         p_dict.pop("purchase_price", None)
     p_dict["stock_status"] = get_stock_status(product.get("quantity", 0), product.get("stock_threshold", 5))
@@ -155,19 +267,15 @@ async def create_product(
     is_active: bool = Form(True),
     is_visible: bool = Form(True),
     image: Optional[UploadFile] = File(None),
+    images: Optional[List[UploadFile]] = File(None),
+    gallery_meta: Optional[str] = Form(None),
     current_user=Depends(require_permission("products", "create")),
     db=Depends(get_database)
 ):
-    image_url = None
-    if image:
-        ext = os.path.splitext(image.filename)[1]
-        filename = f"{uuid.uuid4()}{ext}"
-        filepath = os.path.join(settings.UPLOAD_DIR, filename)
-        async with aiofiles.open(filepath, "wb") as f:
-            content = await image.read()
-            await f.write(content)
-        image_url = f"/uploads/{filename}"
-    
+    gallery = await _build_gallery(gallery_meta, images, image)
+    primary = next((i for i in gallery if i.get("isPrimary")), gallery[0] if gallery else None)
+    image_url = primary["url"] if primary else None
+
     doc = {
         "name_fr": name_fr,
         "name_ar": name_ar,
@@ -181,6 +289,7 @@ async def create_product(
         "is_active": is_active,
         "is_visible": is_visible,
         "image_url": image_url,
+        "images": gallery,
         "created_by": str(current_user["_id"]),
         "created_at": now_utc(),
         "updated_at": now_utc(),
@@ -212,9 +321,13 @@ async def update_product(
     is_active: Optional[bool] = Form(None),
     is_visible: Optional[bool] = Form(None),
     image: Optional[UploadFile] = File(None),
+    images: Optional[List[UploadFile]] = File(None),
+    gallery_meta: Optional[str] = Form(None),
     current_user=Depends(require_permission("products", "update")),
     db=Depends(get_database)
 ):
+    if not ObjectId.is_valid(product_id):
+        raise HTTPException(status_code=400, detail="Identifiant produit invalide")
     product = await db.products.find_one({"_id": ObjectId(product_id)})
     if not product:
         raise HTTPException(status_code=404, detail="Produit introuvable")
@@ -225,14 +338,24 @@ async def update_product(
         if val is not None:
             update_data[field] = val
     
-    if image:
-        ext = os.path.splitext(image.filename)[1]
-        filename = f"{uuid.uuid4()}{ext}"
-        filepath = os.path.join(settings.UPLOAD_DIR, filename)
-        async with aiofiles.open(filepath, "wb") as f:
-            content = await image.read()
-            await f.write(content)
-        update_data["image_url"] = f"/uploads/{filename}"
+    if gallery_meta is not None or (images and any(f.filename for f in images)) or (image and image.filename):
+        old_urls = {img.get("url") for img in (product.get("images") or []) if img.get("url")}
+        if product.get("image_url"):
+            old_urls.add(product["image_url"])
+
+        existing_imgs = product.get("images") or (
+            [{"url": product["image_url"], "isPrimary": True, "order": 0}]
+            if product.get("image_url")
+            else []
+        )
+        new_gallery = await _build_gallery(gallery_meta, images, image, existing_imgs)
+        primary = next((i for i in new_gallery if i.get("isPrimary")), new_gallery[0] if new_gallery else None)
+        update_data["images"] = new_gallery
+        update_data["image_url"] = primary["url"] if primary else None
+
+        new_urls = {img.get("url") for img in new_gallery if img.get("url")}
+        for removed_url in old_urls - new_urls:
+            _delete_local_upload(removed_url)
     
     if "selling_price" in update_data or "purchase_price" in update_data:
         price_history = product.get("price_history", [])
@@ -254,7 +377,7 @@ async def update_product(
     await notify_update("stock")
 
     updated = await db.products.find_one({"_id": ObjectId(product_id)})
-    return serialize_doc(updated)
+    return _normalize_product_images(serialize_doc(updated))
 
 
 @router.delete("/{product_id}")
@@ -263,6 +386,8 @@ async def delete_product(
     current_user=Depends(require_permission("products", "delete")),
     db=Depends(get_database)
 ):
+    if not ObjectId.is_valid(product_id):
+        raise HTTPException(status_code=400, detail="Identifiant produit invalide")
     product = await db.products.find_one({"_id": ObjectId(product_id)})
     if not product:
         raise HTTPException(status_code=404, detail="Produit introuvable")
@@ -280,6 +405,8 @@ async def toggle_visibility(
     current_user=Depends(require_permission("products", "update")),
     db=Depends(get_database)
 ):
+    if not ObjectId.is_valid(product_id):
+        raise HTTPException(status_code=400, detail="Identifiant produit invalide")
     product = await db.products.find_one({"_id": ObjectId(product_id)})
     if not product:
         raise HTTPException(status_code=404, detail="Produit introuvable")

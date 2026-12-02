@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Box, Typography } from '@mui/material'
-import { CheckCircle2, AlertCircle, AlertTriangle, Info, LucideIcon } from 'lucide-react'
+import { CheckCircle2, XCircle, AlertTriangle, Info, ShoppingBasket, Heart, LogOut, LucideIcon } from 'lucide-react'
 import { ToastCloseButton } from './ToastCloseButton'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
@@ -15,6 +15,7 @@ export interface ToastData {
 
 interface ToastItemProps {
   toast: ToastData
+  layerIndex?: number
   onDismiss: (id: string) => void
 }
 
@@ -28,16 +29,16 @@ const TOAST_STYLES: Record<
   }
 > = {
   success: {
-    accent: '#238B32',
-    iconBg: '#E8F5E9',
-    iconColor: '#238B32',
+    accent: '#087D46',
+    iconBg: '#E8F5EC',
+    iconColor: '#087D46',
     Icon: CheckCircle2,
   },
   error: {
     accent: '#D32F2F',
     iconBg: '#FDECEC',
     iconColor: '#D32F2F',
-    Icon: AlertCircle,
+    Icon: XCircle,
   },
   warning: {
     accent: '#ED6C02',
@@ -55,14 +56,35 @@ const TOAST_STYLES: Record<
 
 const EXIT_ANIMATION_MS = 280
 
-export const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
+export const ToastItem: React.FC<ToastItemProps> = ({ toast, layerIndex = 0, onDismiss }) => {
   const [exiting, setExiting] = useState(false)
   const dismissTimerRef = useRef<number | null>(null)
   const exitTimerRef = useRef<number | null>(null)
   const isDismissedRef = useRef(false)
 
   const style = TOAST_STYLES[toast.type] || TOAST_STYLES.info
-  const { Icon } = style
+  const textLower = `${toast.title} ${toast.message || ''}`.toLowerCase()
+  const isLogoutNotif = textLower.includes('déconnexion') || textLower.includes('déconnect') || textLower.includes('logout')
+  const isCartNotif = textLower.includes('panier')
+  const isFavNotif = textLower.includes('favori')
+
+  const ResolvedIcon: LucideIcon = isLogoutNotif
+    ? LogOut
+    : isCartNotif
+    ? ShoppingBasket
+    : isFavNotif
+    ? Heart
+    : style.Icon
+
+  const iconBg = isLogoutNotif || isCartNotif || isFavNotif ? '#E8F5EC' : style.iconBg
+  const iconColor =
+    isLogoutNotif || isCartNotif
+      ? '#087D46'
+      : isFavNotif
+      ? textLower.includes('retiré')
+        ? '#087D46'
+        : '#DC2626'
+      : style.iconColor
 
   const triggerDismiss = () => {
     if (isDismissedRef.current) return
@@ -94,43 +116,91 @@ export const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast.id, toast.duration])
 
+  const isFront = layerIndex === 0
+  const desktopOffset = layerIndex === 0 ? 0 : layerIndex === 1 ? -16 : -32
+  const mobileOffset = layerIndex === 0 ? 0 : layerIndex === 1 ? -11 : -22
+  const zIndex = 10 - layerIndex
+
   return (
     <Box
       role="status"
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
       className={exiting ? 'dfl-toast-exit' : 'dfl-toast-enter'}
       sx={{
-        position: 'relative',
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        left: 0,
+        zIndex,
         overflow: 'hidden',
-        width: { xs: '100%', sm: 372 },
-        maxWidth: '100%',
+        width: '100%',
         bgcolor: '#FFFFFF',
-        borderRadius: '14px',
-        border: '1px solid #E2E9E3',
-        borderLeft: `4px solid ${style.accent}`,
-        boxShadow: '0 14px 34px rgba(23, 71, 45, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06)',
-        p: 1.75,
+        borderRadius: '16px',
+        border: '1px solid #EAEFEF',
+        boxShadow:
+          layerIndex === 0
+            ? '0 10px 26px rgba(6, 78, 50, 0.11), 0 3px 8px rgba(0, 0, 0, 0.04)'
+            : '0 6px 18px rgba(6, 78, 50, 0.07), 0 2px 6px rgba(0, 0, 0, 0.03)',
+        p: 1.4,
         display: 'flex',
-        alignItems: 'flex-start',
-        gap: 1.5,
-        pointerEvents: 'auto',
+        alignItems: 'center',
+        gap: 1.25,
+        pointerEvents: isFront ? 'auto' : 'none',
+        transformOrigin: 'bottom center',
+        transform: {
+          xs: `translateY(${mobileOffset}px)`,
+          sm: `translateY(${desktopOffset}px)`,
+        },
+        opacity: 1,
+        transition:
+          'transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease',
       }}
     >
       <Box
         sx={{
-          width: 34,
-          height: 34,
-          borderRadius: '10px',
-          bgcolor: style.iconBg,
-          color: style.iconColor,
+          width: 40,
+          height: 40,
+          borderRadius:
+            toast.type === 'success' && !isCartNotif && !isFavNotif && !isLogoutNotif
+              ? '50%'
+              : '12px',
+          bgcolor: iconBg,
+          color: iconColor,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           flexShrink: 0,
-          mt: 0.1,
+          '@keyframes dflCheckPop': {
+            '0%': { opacity: 0, transform: 'scale(0.7)' },
+            '65%': { opacity: 1, transform: 'scale(1.08)' },
+            '100%': { opacity: 1, transform: 'scale(1)' },
+          },
+          '@keyframes dflCartPop': {
+            '0%': { transform: 'scale(0.8) translateX(-3px)' },
+            '55%': { transform: 'scale(1.1) translateX(2px)' },
+            '100%': { transform: 'scale(1) translateX(0)' },
+          },
+          '@keyframes dflHeartPop': {
+            '0%': { transform: 'scale(0.75)' },
+            '50%': { transform: 'scale(1.18)' },
+            '100%': { transform: 'scale(1)' },
+          },
+          '& svg': {
+            animation: isCartNotif
+              ? 'dflCartPop 380ms cubic-bezier(0.22, 1, 0.36, 1) both'
+              : isFavNotif
+              ? 'dflHeartPop 360ms cubic-bezier(0.22, 1, 0.36, 1) both'
+              : toast.type === 'success' && !isLogoutNotif
+              ? 'dflCheckPop 360ms cubic-bezier(0.22, 1, 0.36, 1) both'
+              : 'none',
+          },
         }}
       >
-        <Icon size={18} />
+        <ResolvedIcon
+          size={20}
+          strokeWidth={2}
+          fill={isFavNotif && !textLower.includes('retiré') ? 'currentColor' : 'none'}
+        />
       </Box>
 
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -139,8 +209,8 @@ export const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
           sx={{
             fontWeight: 700,
             color: '#173B29',
-            fontSize: '0.88rem',
-            lineHeight: 1.3,
+            fontSize: '0.82rem',
+            lineHeight: 1.25,
           }}
         >
           {toast.title}
@@ -150,9 +220,9 @@ export const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
             variant="body2"
             sx={{
               color: '#5B6B62',
-              fontSize: '0.81rem',
-              lineHeight: 1.45,
-              mt: 0.35,
+              fontSize: '0.76rem',
+              lineHeight: 1.35,
+              mt: 0.2,
               wordBreak: 'break-word',
             }}
           >
@@ -162,28 +232,6 @@ export const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
       </Box>
 
       <ToastCloseButton onClick={triggerDismiss} />
-
-      {toast.duration > 0 && Number.isFinite(toast.duration) && (
-        <Box
-          sx={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 3,
-            bgcolor: 'rgba(226, 233, 227, 0.55)',
-          }}
-        >
-          <Box
-            className="dfl-toast-progress"
-            sx={{
-              height: '100%',
-              bgcolor: style.accent,
-              animationDuration: `${toast.duration}ms`,
-            }}
-          />
-        </Box>
-      )}
     </Box>
   )
 }

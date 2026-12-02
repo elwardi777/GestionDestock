@@ -11,12 +11,10 @@ import {
   IconButton,
   InputAdornment,
   Skeleton,
-  Switch,
   TextField,
   Typography,
 } from '@mui/material'
 import {
-  Bell,
   Check,
   Eye,
   EyeOff,
@@ -26,31 +24,19 @@ import {
   Lock,
   LogOut,
   Mail,
-  MapPin,
   Package,
   Phone,
-  Plus,
   Shield,
-  Trash2,
   UserRound,
 } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/AuthContext'
 import { authApi, ordersApi } from '../../../services/api'
 import { useToast } from '../../../components/notifications/ToastProvider'
 import { formatCurrency } from '../../../utils/currency'
+import { useLiveSync } from '../../../ws'
 
-type SectionKey = 'profile' | 'addresses' | 'notifications' | 'security'
-
-interface AddressItem {
-  id: string
-  label: string
-  city: string
-  quartier: string
-  street: string
-  instructions: string
-  isDefault: boolean
-}
+type SectionKey = 'profile' | 'security'
 
 const UI = {
   darkGreen: '#064E32',
@@ -65,6 +51,7 @@ const UI = {
 
 const ClientProfilePage: React.FC = () => {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { user, updateUser, logout } = useAuth()
   const { showToast } = useToast()
 
@@ -73,44 +60,29 @@ const ClientProfilePage: React.FC = () => {
   const [phone, setPhone] = useState(user?.phone || '')
   const [savingProfile, setSavingProfile] = useState(false)
 
-  // Addresses state (scoped per user)
-  const addrKey = `dfl_addresses_${user?.id || 'guest'}`
-  const [addresses, setAddresses] = useState<AddressItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(addrKey)
-      return saved ? JSON.parse(saved) : []
-    } catch {
-      return []
-    }
-  })
-  const [newAddr, setNewAddr] = useState({ label: 'Domicile', city: 'Casablanca', quartier: '', street: '', instructions: '' })
-  const [showAddrForm, setShowAddrForm] = useState(false)
-
   // Security state
   const [pwdForm, setPwdForm] = useState({ current: '', next: '', confirm: '' })
   const [showPwd, setShowPwd] = useState(false)
 
-  // Preferences state
-  const [prefs, setPrefs] = useState({ emailNotifs: true, orderStatus: true, promoAlerts: true })
-
-  const { data: ordersData, isLoading: ordersLoading } = useQuery({
-    queryKey: ['my-orders-summary'],
-    queryFn: () => ordersApi.myOrders().then((r) => r.data?.orders || r.data || []),
+  const { data: statsData, isLoading: ordersLoading } = useQuery({
+    queryKey: ['my-order-stats', user?.id],
+    queryFn: () => ordersApi.myStats().then((r) => r.data),
     enabled: Boolean(user),
   })
 
-  const stats = useMemo(() => {
-    const list = Array.isArray(ordersData) ? ordersData : []
-    const delivered = list.filter((o: any) => o.status === 'livree')
-    const inProgress = list.filter((o: any) => !['livree', 'annulee', 'rejetee'].includes(o.status))
-    const totalSpent = delivered.reduce((sum: number, o: any) => sum + Number(o.total || 0), 0)
-    return {
-      total: list.length,
-      delivered: delivered.length,
-      inProgress: inProgress.length,
-      totalSpent,
-    }
-  }, [ordersData])
+  useLiveSync(['orders'], () => {
+    queryClient.invalidateQueries({ queryKey: ['my-order-stats'] })
+  })
+
+  const stats = useMemo(
+    () => ({
+      total: Number(statsData?.total || 0),
+      delivered: Number(statsData?.delivered || 0),
+      inProgress: Number(statsData?.inProgress || 0),
+      totalSpent: Number(statsData?.totalSpent || 0),
+    }),
+    [statsData]
+  )
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -135,29 +107,6 @@ const ClientProfilePage: React.FC = () => {
     }
   }
 
-  const saveAddresses = (next: AddressItem[]) => {
-    setAddresses(next)
-    try {
-      localStorage.setItem(addrKey, JSON.stringify(next))
-    } catch {
-      // ignore
-    }
-  }
-
-  const handleAddAddress = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newAddr.quartier.trim() || !newAddr.street.trim()) return
-    const item: AddressItem = {
-      id: String(Date.now()),
-      ...newAddr,
-      isDefault: addresses.length === 0,
-    }
-    saveAddresses([item, ...addresses])
-    setNewAddr({ label: 'Domicile', city: 'Casablanca', quartier: '', street: '', instructions: '' })
-    setShowAddrForm(false)
-    showToast({ type: 'success', title: 'Adresse ajoutée', message: 'Votre adresse de livraison a été enregistrée.' })
-  }
-
   const passwordStrength = useMemo(() => {
     const p = pwdForm.next
     if (!p) return { label: '', color: 'transparent', pct: 0 }
@@ -179,9 +128,7 @@ const ClientProfilePage: React.FC = () => {
   const navItems: Array<{ key: SectionKey | 'orders' | 'favorites'; label: string; icon: React.ReactNode; route?: string }> = [
     { key: 'profile', label: 'Mon Profil', icon: <UserRound size={18} /> },
     { key: 'orders', label: 'Mes Commandes', icon: <Package size={18} />, route: '/mes-commandes' },
-    { key: 'addresses', label: 'Mes Adresses', icon: <MapPin size={18} /> },
     { key: 'favorites', label: 'Mes Favoris', icon: <Heart size={18} />, route: '/favoris' },
-    { key: 'notifications', label: 'Notifications', icon: <Bell size={18} /> },
     { key: 'security', label: 'Sécurité', icon: <Shield size={18} /> },
   ]
 
@@ -471,76 +418,6 @@ const ClientProfilePage: React.FC = () => {
               </Card>
             )}
 
-            {/* Section: Mes Adresses */}
-            {activeSection === 'addresses' && (
-              <Card elevation={0} sx={{ bgcolor: UI.white, border: `1px solid ${UI.border}`, borderRadius: '18px' }}>
-                <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5, flexWrap: 'wrap', gap: 1 }}>
-                    <Box>
-                      <Typography variant="h6" sx={{ fontWeight: 700, color: UI.textPrimary }}>Mes Adresses</Typography>
-                      <Typography variant="body2" sx={{ color: UI.textSecondary }}>Gérez vos adresses de livraison</Typography>
-                    </Box>
-                    <Button
-                      variant="contained"
-                      startIcon={<Plus size={16} />}
-                      onClick={() => setShowAddrForm((p) => !p)}
-                      sx={{ borderRadius: '10px', bgcolor: UI.primary, textTransform: 'none', fontWeight: 600, boxShadow: 'none', '&:hover': { bgcolor: UI.darkGreen } }}
-                    >
-                      Ajouter une adresse
-                    </Button>
-                  </Box>
-
-                  {showAddrForm && (
-                    <Box component="form" onSubmit={handleAddAddress} sx={{ p: 2, mb: 2.5, bgcolor: UI.bg, borderRadius: '14px', border: `1px solid ${UI.border}` }}>
-                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mb: 2 }}>
-                        <TextField label="Libellé (ex: Domicile)" size="small" value={newAddr.label} onChange={(e) => setNewAddr({ ...newAddr, label: e.target.value })} />
-                        <TextField label="Ville" size="small" value={newAddr.city} onChange={(e) => setNewAddr({ ...newAddr, city: e.target.value })} required />
-                        <TextField label="Quartier" size="small" value={newAddr.quartier} onChange={(e) => setNewAddr({ ...newAddr, quartier: e.target.value })} required />
-                        <TextField label="Adresse / Rue" size="small" value={newAddr.street} onChange={(e) => setNewAddr({ ...newAddr, street: e.target.value })} required />
-                      </Box>
-                      <TextField label="Instructions de livraison" size="small" fullWidth value={newAddr.instructions} onChange={(e) => setNewAddr({ ...newAddr, instructions: e.target.value })} sx={{ mb: 2 }} />
-                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button size="small" onClick={() => setShowAddrForm(false)}>Annuler</Button>
-                        <Button size="small" type="submit" variant="contained" sx={{ bgcolor: UI.primary }}>Enregistrer</Button>
-                      </Box>
-                    </Box>
-                  )}
-
-                  {addresses.length === 0 ? (
-                    <Typography variant="body2" sx={{ color: UI.textSecondary, py: 3, textAlign: 'center' }}>
-                      Aucune adresse enregistrée pour le moment.
-                    </Typography>
-                  ) : (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                      {addresses.map((addr) => (
-                        <Box key={addr.id} sx={{ p: 2, borderRadius: '12px', border: `1px solid ${addr.isDefault ? UI.primary : UI.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
-                          <Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{addr.label}</Typography>
-                              {addr.isDefault && <Chip label="Par défaut" size="small" sx={{ bgcolor: UI.lightGreen, color: UI.primary, fontWeight: 600, height: 20 }} />}
-                            </Box>
-                            <Typography variant="body2" sx={{ color: UI.textSecondary }}>
-                              {addr.street}, {addr.quartier}, {addr.city}
-                            </Typography>
-                          </Box>
-                          <Box sx={{ display: 'flex', gap: 1 }}>
-                            {!addr.isDefault && (
-                              <Button size="small" onClick={() => saveAddresses(addresses.map((a) => ({ ...a, isDefault: a.id === addr.id })))}>
-                                Définir par défaut
-                              </Button>
-                            )}
-                            <IconButton size="small" color="error" onClick={() => saveAddresses(addresses.filter((a) => a.id !== addr.id))}>
-                              <Trash2 size={16} />
-                            </IconButton>
-                          </Box>
-                        </Box>
-                      ))}
-                    </Box>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-
             {/* Section: Sécurité */}
             {activeSection === 'security' && (
               <Card elevation={0} sx={{ bgcolor: UI.white, border: `1px solid ${UI.border}`, borderRadius: '18px' }}>
@@ -608,38 +485,6 @@ const ClientProfilePage: React.FC = () => {
               </Card>
             )}
 
-            {/* Section: Notifications */}
-            {activeSection === 'notifications' && (
-              <Card elevation={0} sx={{ bgcolor: UI.white, border: `1px solid ${UI.border}`, borderRadius: '18px' }}>
-                <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
-                  <Typography variant="h6" sx={{ fontWeight: 700, color: UI.textPrimary, mb: 0.5 }}>
-                    Mes Préférences
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: UI.textSecondary, mb: 2.5 }}>
-                    Choisissez comment vous souhaitez être informé
-                  </Typography>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    {[
-                      { key: 'emailNotifs', label: 'Notifications par email', desc: 'Recevoir les confirmations et factures par email' },
-                      { key: 'orderStatus', label: 'Suivi des commandes', desc: 'Alertes lors de la préparation et livraison' },
-                      { key: 'promoAlerts', label: 'Offres & promotions', desc: 'Être informé des paniers et fruits de saison en promotion' },
-                    ].map((item) => (
-                      <Box key={item.key} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.5, borderRadius: '12px', border: `1px solid ${UI.border}` }}>
-                        <Box>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{item.label}</Typography>
-                          <Typography variant="caption" sx={{ color: UI.textSecondary }}>{item.desc}</Typography>
-                        </Box>
-                        <Switch
-                          checked={prefs[item.key as keyof typeof prefs]}
-                          onChange={(e) => setPrefs({ ...prefs, [item.key]: e.target.checked })}
-                          color="success"
-                        />
-                      </Box>
-                    ))}
-                  </Box>
-                </CardContent>
-              </Card>
-            )}
           </Box>
         </Box>
       </Container>

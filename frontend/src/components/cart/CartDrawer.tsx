@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Drawer, Box, Typography, IconButton, Button, Divider, Avatar
@@ -6,6 +6,7 @@ import {
 import { X, Plus, Minus, Trash2, ShoppingBag, Leaf, ArrowRight } from 'lucide-react'
 import { useCart } from '../../contexts/CartContext'
 import { useAuth } from '../../contexts/AuthContext'
+import { useSettings } from '../../contexts/SettingsContext'
 import { COLORS } from '../../theme/theme'
 import { API_URL } from '../../services/api'
 
@@ -13,9 +14,15 @@ const CartDrawer: React.FC = () => {
   const navigate = useNavigate()
   const { items, totalItems, totalPrice, drawerOpen, closeDrawer, updateQuantity, removeItem, clearCart } = useCart()
   const { user } = useAuth()
+  const { computeDelivery, refetchSettings } = useSettings()
 
-  const deliveryFee = totalPrice >= 200 || totalPrice === 0 ? 0 : 15
-  const grandTotal = totalPrice + deliveryFee
+  useEffect(() => {
+    if (drawerOpen) {
+      refetchSettings()
+    }
+  }, [drawerOpen, refetchSettings])
+
+  const { deliveryFee, grandTotal } = computeDelivery(totalPrice)
 
   const handleCheckout = () => {
     closeDrawer()

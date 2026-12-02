@@ -75,65 +75,355 @@ export const OrderStatusBadge: React.FC<{ status: string }> = ({ status }) => {
 }
 
 export const printOrderSlip = (order: Order) => {
-  const win = window.open('', '_blank', 'width=800,height=700')
+  const win = window.open('', '_blank', 'width=900,height=780')
   if (!win) return
+
+  const origin = window.location.origin
+  const logoSrc = `${origin}/logo.png`
+  const statusMeta = ORDER_STATUS_META[order.status] || {
+    label: order.status,
+    color: '#1E293B',
+    bg: '#F1F5F9',
+    dot: '#64748B',
+  }
+
+  const subtotal = Number(order.subtotal ?? order.total ?? 0)
+  const deliveryFee = Number(order.delivery_fee ?? 0)
+  const discount = Number((order as any).discount ?? (order as any).discount_amount ?? 0)
+  const total = Number(order.total ?? 0)
+  const customerEmail = (order as any).customer_email || ''
+  const orderDate = new Date(order.created_at)
+  const formattedDateTime = orderDate.toLocaleString('fr-FR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  const formattedDeliveryDate = orderDate.toLocaleDateString('fr-FR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  })
+
   const rows = (order.items || [])
     .map(
       (item) => `
       <tr>
-        <td style="padding:8px;border-bottom:1px solid #e3eae5;">${item.product_name}</td>
-        <td style="padding:8px;border-bottom:1px solid #e3eae5;text-align:right;">${item.quantity} ${item.unit}</td>
-        <td style="padding:8px;border-bottom:1px solid #e3eae5;text-align:right;">${Number(item.unit_price || 0).toFixed(2)} DH</td>
-        <td style="padding:8px;border-bottom:1px solid #e3eae5;text-align:right;font-weight:700;">${Number(item.line_total || 0).toFixed(2)} DH</td>
+        <td class="col-name">${item.product_name}</td>
+        <td class="col-num">${item.quantity} ${item.unit}</td>
+        <td class="col-num">${Number(item.unit_price || 0).toFixed(2)} DH</td>
+        <td class="col-num col-total">${Number(item.line_total || 0).toFixed(2)} DH</td>
       </tr>`
     )
     .join('')
 
   win.document.write(`
-    <html>
+    <!DOCTYPE html>
+    <html lang="fr">
       <head>
+        <meta charset="utf-8" />
         <title>Bon de commande ${order.order_number}</title>
+        <style>
+          @page { size: A4; margin: 14mm; }
+          * { box-sizing: border-box; }
+          html, body {
+            margin: 0;
+            padding: 0;
+            background: #FFFFFF;
+            color: #1F2937;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .invoice {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 24px 28px;
+            background: #FFFFFF;
+          }
+          .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+            padding-bottom: 18px;
+            border-bottom: 2px solid #064E35;
+            margin-bottom: 22px;
+          }
+          .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+          }
+          .brand img {
+            height: 54px;
+            width: auto;
+            object-fit: contain;
+          }
+          .brand-name {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+            color: #064E35;
+            letter-spacing: -0.01em;
+          }
+          .brand-sub {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: #168344;
+            font-weight: 600;
+          }
+          .doc-meta {
+            text-align: right;
+          }
+          .doc-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: #064E35;
+            letter-spacing: 0.04em;
+          }
+          .doc-ref {
+            margin: 4px 0 2px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #111827;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          }
+          .doc-date {
+            margin: 0 0 8px;
+            font-size: 12px;
+            color: #6B7280;
+          }
+          .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: ${statusMeta.bg};
+            color: ${statusMeta.color};
+          }
+          .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: ${statusMeta.dot};
+          }
+          .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 22px;
+            break-inside: avoid;
+          }
+          .info-box {
+            border: 1px solid #E5EBE7;
+            background: #FAFDFB;
+            border-radius: 10px;
+            padding: 14px 16px;
+          }
+          .info-title {
+            margin: 0 0 8px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: #064E35;
+            text-transform: uppercase;
+            border-bottom: 1px solid #E5EBE7;
+            padding-bottom: 5px;
+          }
+          .info-row {
+            font-size: 13px;
+            line-height: 1.55;
+            color: #374151;
+          }
+          .info-row strong {
+            color: #111827;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 13px;
+          }
+          thead {
+            display: table-header-group;
+          }
+          thead tr {
+            background: #F0F7F2;
+            border-top: 1px solid #D5E6DA;
+            border-bottom: 1px solid #D5E6DA;
+          }
+          th {
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #064E35;
+          }
+          th.col-num, td.col-num {
+            text-align: right;
+            white-space: nowrap;
+          }
+          tbody tr {
+            break-inside: avoid;
+          }
+          td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #EDF2EE;
+            color: #1F2937;
+          }
+          td.col-name {
+            font-weight: 600;
+          }
+          td.col-total {
+            font-weight: 700;
+            color: #064E35;
+          }
+          .summary-wrap {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 28px;
+            break-inside: avoid;
+          }
+          .summary {
+            width: 280px;
+            border: 1px solid #E5EBE7;
+            border-radius: 10px;
+            overflow: hidden;
+          }
+          .summary-line {
+            display: flex;
+            justify-content: space-between;
+            padding: 9px 14px;
+            font-size: 13px;
+            color: #4B5563;
+            border-bottom: 1px solid #EDF2EE;
+          }
+          .summary-line strong {
+            color: #111827;
+          }
+          .summary-total {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 14px;
+            background: #F0F7F2;
+            font-size: 15px;
+            font-weight: 800;
+            color: #064E35;
+          }
+          .footer {
+            border-top: 1px solid #E5EBE7;
+            padding-top: 14px;
+            text-align: center;
+            break-inside: avoid;
+          }
+          .footer-thanks {
+            margin: 0 0 4px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #064E35;
+          }
+          .footer-sub {
+            margin: 0;
+            font-size: 12px;
+            color: #6B7280;
+          }
+          @media print {
+            .invoice { padding: 0; max-width: 100%; }
+          }
+        </style>
       </head>
-      <body style="font-family:Inter,Arial,sans-serif;padding:28px;color:#192B21;">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #174B32;padding-bottom:14px;margin-bottom:20px;">
-          <div>
-            <h2 style="margin:0;color:#174B32;">DFL Fresh — Bon de commande</h2>
-            <p style="margin:4px 0 0;color:#78847C;font-size:13px;">Référence : <strong>${order.order_number}</strong></p>
+      <body>
+        <div class="invoice">
+          <div class="header">
+            <div class="brand">
+              <img src="${logoSrc}" alt="DFL Fresh" />
+              <div>
+                <h1 class="brand-name">DFL Fresh</h1>
+                <p class="brand-sub">Fresh Fruits &amp; Vegetables</p>
+              </div>
+            </div>
+            <div class="doc-meta">
+              <h2 class="doc-title">BON DE COMMANDE</h2>
+              <div class="doc-ref">N° ${order.order_number}</div>
+              <div class="doc-date">${formattedDateTime}</div>
+              <span class="status-badge">
+                <span class="status-dot"></span>
+                ${statusMeta.label}
+              </span>
+            </div>
           </div>
-          <div style="text-align:right;font-size:12px;color:#78847C;">
-            <div>Date : ${new Date(order.created_at).toLocaleString('fr-FR')}</div>
-            <div>Statut : <strong>${ORDER_STATUS_META[order.status]?.label || order.status}</strong></div>
+
+          <div class="info-grid">
+            <div class="info-box">
+              <div class="info-title">Client</div>
+              <div class="info-row"><strong>${order.customer_name || '—'}</strong></div>
+              <div class="info-row">Tél : ${order.customer_phone || '—'}</div>
+              ${customerEmail ? `<div class="info-row">Email : ${customerEmail}</div>` : ''}
+            </div>
+            <div class="info-box">
+              <div class="info-title">Livraison</div>
+              <div class="info-row"><strong>${order.delivery_address || '—'}</strong></div>
+              <div class="info-row">Ville : ${order.delivery_city || '—'}</div>
+              <div class="info-row">Date : ${formattedDeliveryDate}</div>
+              <div class="info-row">Créneau : ${order.delivery_time_slot || '—'}</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th class="col-num">Quantité</th>
+                <th class="col-num">Prix unitaire</th>
+                <th class="col-num">Total</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+
+          <div class="summary-wrap">
+            <div class="summary">
+              <div class="summary-line">
+                <span>Sous-total</span>
+                <strong>${subtotal.toFixed(2)} DH</strong>
+              </div>
+              <div class="summary-line">
+                <span>Frais de livraison</span>
+                <strong>${deliveryFee === 0 ? 'Gratuite' : `${deliveryFee.toFixed(2)} DH`}</strong>
+              </div>
+              ${
+                discount > 0
+                  ? `<div class="summary-line">
+                      <span>Réduction</span>
+                      <strong>-${discount.toFixed(2)} DH</strong>
+                    </div>`
+                  : ''
+              }
+              <div class="summary-total">
+                <span>Total à payer</span>
+                <span>${total.toFixed(2)} DH</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer">
+            <p class="footer-thanks">Merci pour votre confiance !</p>
+            <p class="footer-sub">DFL Fresh – La fraîcheur du marché, livrée chez vous.</p>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;font-size:13px;">
-          <div style="background:#F4F7F5;padding:12px;border-radius:8px;">
-            <strong style="color:#174B32;">Client</strong>
-            <div style="margin-top:6px;">${order.customer_name}</div>
-            <div>${order.customer_phone || ''}</div>
-          </div>
-          <div style="background:#F4F7F5;padding:12px;border-radius:8px;">
-            <strong style="color:#174B32;">Livraison</strong>
-            <div style="margin-top:6px;">${order.delivery_address}, ${order.delivery_city}</div>
-            <div>Créneau : ${order.delivery_time_slot}</div>
-          </div>
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:13px;">
-          <thead>
-            <tr style="background:#E8F5E9;color:#174B32;">
-              <th style="padding:8px;text-align:left;">Produit</th>
-              <th style="padding:8px;text-align:right;">Quantité</th>
-              <th style="padding:8px;text-align:right;">Prix unitaire</th>
-              <th style="padding:8px;text-align:right;">Total</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <div style="margin-top:18px;text-align:right;font-size:14px;">
-          <div>Sous-total : <strong>${Number(order.subtotal || order.total).toFixed(2)} DH</strong></div>
-          <div>Livraison : <strong>${Number(order.delivery_fee || 0).toFixed(2)} DH</strong></div>
-          <div style="font-size:18px;color:#218C35;margin-top:6px;">Total : <strong>${Number(order.total).toFixed(2)} DH</strong></div>
-        </div>
-        <script>window.onload = function() { window.print(); }</script>
+        <script>
+          window.onload = function() {
+            setTimeout(function() { window.print(); }, 150);
+          };
+        </script>
       </body>
     </html>
   `)

@@ -34,8 +34,6 @@ import {
   ResponsiveContainer,
 } from 'recharts'
 import KpiCard from '../../../components/cards/KpiCard'
-import WelcomeBanner from '../../../components/dashboard/WelcomeBanner'
-import { useAuth } from '../../../contexts/AuthContext'
 import { API_URL, dashboardApi, financeApi, productsApi } from '../../../services/api'
 import { COLORS } from '../../../theme/theme'
 import { Product } from '../../../types'
@@ -113,7 +111,6 @@ const CustomRevenueTooltip: React.FC<{
 
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate()
-  const { user } = useAuth()
   const [chartDays, setChartDays] = useState<ChartPeriod>(30)
 
   const {
@@ -176,17 +173,6 @@ const AdminDashboard: React.FC = () => {
     return Math.max(...topProducts.map((p) => p.total_revenue || 0), 1)
   }, [topProducts])
 
-  const todayLabel = useMemo(
-    () =>
-      new Date().toLocaleDateString('fr-FR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }),
-    []
-  )
-
   const kpis = [
     {
       title: "Chiffre d'affaires",
@@ -248,9 +234,6 @@ const AdminDashboard: React.FC = () => {
 
   return (
     <Box className="dfl-fade-in">
-      {/* Fresh Hero Header */}
-      <WelcomeBanner userName={user?.full_name} todayLabel={todayLabel} />
-
       {statsError && (
         <Alert severity="error" sx={{ mb: 3, borderRadius: '12px' }}>
           Impossible de charger les indicateurs du tableau de bord.

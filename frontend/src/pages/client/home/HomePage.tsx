@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { API_URL, productsApi, categoriesApi, promotionsApi } from '../../../services/api'
 import { Product } from '../../../types'
 import ProductCarousel from '../../../components/products/ProductCarousel'
+import { RevealOnScroll } from '../../../components/common/Motion'
 
 const STORE_CATEGORY_ASSETS: Record<string, string> = {
   legumes: '/store-assets/legumes-removebg-preview.png',
@@ -166,22 +167,25 @@ const HomePage: React.FC = () => {
         isLoading={prodsLoading}
         seeAllPath="/produits"
         discountPercent={promoDiscount}
+        continuousAutoplay
       />
 
       {/* Season Band with uploaded paniers.webp */}
-      <section className="season-band">
-        <div>
-          <p className="eyebrow">La fraîcheur à partager</p>
-          <h2>Un panier. Plein d’envies.</h2>
-          <p>
-            Des fruits et légumes réunis pour le plaisir de cuisiner, de découvrir et de partager.
-          </p>
-          <Link to="/produits?category=paniers-prets" className="see-all">
-            Découvrir nos paniers <ArrowRight size={15} />
-          </Link>
-        </div>
-        <img src="/store-assets/paniers.webp" alt="Panier de fruits et légumes" loading="lazy" />
-      </section>
+      <RevealOnScroll>
+        <section className="season-band">
+          <div>
+            <p className="eyebrow">La fraîcheur à partager</p>
+            <h2>Un panier. Plein d’envies.</h2>
+            <p>
+              Des fruits et légumes réunis pour le plaisir de cuisiner, de découvrir et de partager.
+            </p>
+            <Link to="/produits?category=paniers-prets" className="see-all">
+              Découvrir nos paniers <ArrowRight size={15} />
+            </Link>
+          </div>
+          <img src="/store-assets/paniers.webp" alt="Panier de fruits et légumes" loading="lazy" />
+        </section>
+      </RevealOnScroll>
 
       {/* Carousel 2: Fruits & Légumes */}
       <ProductCarousel
@@ -189,10 +193,12 @@ const HomePage: React.FC = () => {
         products={[...getProductsByCatSlug('fruits'), ...getProductsByCatSlug('legumes')]}
         isLoading={prodsLoading}
         seeAllPath="/produits?category=fruits"
+        continuousAutoplay
       />
 
       {/* Why DFL Fresh */}
-      <section className="sf-section">
+      <RevealOnScroll delayMs={60}>
+        <section className="sf-section">
         <div className="section-heading">
           <h2>Le frais, en toute confiance</h2>
         </div>
@@ -219,7 +225,8 @@ const HomePage: React.FC = () => {
             </p>
           </div>
         </div>
-      </section>
+        </section>
+      </RevealOnScroll>
       </div>
     </main>
   )

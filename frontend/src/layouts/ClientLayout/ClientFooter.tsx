@@ -108,8 +108,7 @@ const ClientFooter: React.FC = () => (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.1 }}>
           <Box component={Link} to="/profil" sx={linkSx}>Mon compte</Box>
           <Box component={Link} to="/mes-commandes" sx={linkSx}>Mes commandes</Box>
-          <Box component={Link} to="/produits" sx={linkSx}>Mes favoris</Box>
-          <Box component={Link} to="/profil" sx={linkSx}>Mes adresses</Box>
+          <Box component={Link} to="/favoris" sx={linkSx}>Mes favoris</Box>
         </Box>
       </Box>
     </Box>

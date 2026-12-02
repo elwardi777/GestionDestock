@@ -91,7 +91,6 @@ const NAV_SECTIONS: NavSection[] = [
       },
       { label: 'Utilisateurs & Rôles', path: '/admin/users', icon: <Users size={18} />, permission: 'users' },
       { label: 'Produits', path: '/admin/products', icon: <Apple size={18} />, permission: 'products' },
-      { label: 'Catégories', path: '/admin/products?tab=categories', icon: <FolderTree size={18} />, permission: 'products' },
       { label: 'Commandes', path: '/admin/orders', icon: <ShoppingCart size={18} />, permission: 'orders' },
       { label: 'Livraisons', path: '/admin/deliveries', icon: <Truck size={18} />, permission: 'deliveries' },
       { label: 'Stocks', path: '/admin/stock', icon: <Warehouse size={18} />, permission: 'stock' },

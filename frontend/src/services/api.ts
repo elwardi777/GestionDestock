@@ -5,6 +5,7 @@ export const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 export const api = axios.create({
   baseURL: `${API_URL}/api`,
+  timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -123,6 +124,7 @@ export const stockApi = {
 // Orders
 export const ordersApi = {
   list: (params?: object) => api.get('/orders', { params }),
+  myStats: () => api.get('/orders/my-stats'),
   get: (id: string) => api.get(`/orders/${id}`),
   create: (data: object) => api.post('/orders', data),
   updateStatus: (id: string, data: object) => api.patch(`/orders/${id}/status`, data),
@@ -219,4 +221,12 @@ export const fournisseursApi = {
   create: (data: object) => api.post('/fournisseurs', data),
   update: (id: string, data: object) => api.put(`/fournisseurs/${id}`, data),
   delete: (id: string) => api.delete(`/fournisseurs/${id}`),
+}
+
+// Favorites
+export const favoritesApi = {
+  list: () => api.get('/favorites'),
+  add: (productId: string) => api.post(`/favorites/${productId}`),
+  remove: (productId: string) => api.delete(`/favorites/${productId}`),
+  toggle: (productId: string) => api.post(`/favorites/toggle/${productId}`),
 }
