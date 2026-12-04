@@ -27,6 +27,8 @@ import {
   ShoppingBasket,
   ZoomIn,
   X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
@@ -165,6 +167,14 @@ const ProductDetailPage: React.FC = () => {
   const isLowStock = !isOutOfStock && product.stock_status === 'faible'
   const relatedProducts = (relatedData?.products || []).filter((p: Product) => p.id !== product.id)
   const fav = isFavorite(product.id)
+  const stockLabel = isOutOfStock ? 'Rupture' : isLowStock ? 'Stock faible' : 'En stock'
+  const stockBg = isOutOfStock ? '#FDECEC' : isLowStock ? '#FFF4E5' : '#E8F5ED'
+  const stockColor = isOutOfStock ? '#C62828' : isLowStock ? '#B45309' : '#176B45'
+
+  const moveGallery = (step: number) => {
+    if (galleryImages.length <= 1) return
+    setSelectedIdx((prev) => (prev + step + galleryImages.length) % galleryImages.length)
+  }
 
   const handleAddToBag = () => {
     if (isOutOfStock || qty > maxStock) return
@@ -188,32 +198,63 @@ const ProductDetailPage: React.FC = () => {
   }
 
   return (
-    <Box sx={{ bgcolor: COLORS.white, pb: 6 }} className="dfl-fade-in">
-      <Container maxWidth="lg" sx={{ pt: 3 }}>
-        {/* Breadcrumb */}
-        <Breadcrumbs sx={{ mb: 3, fontSize: '0.84rem' }}>
-          <Link to="/" style={{ color: '#064E35', fontWeight: 500 }}>
+    <Box sx={{ bgcolor: '#FFFFFF', pb: { xs: 4, md: 6 }, overflowX: 'hidden' }} className="dfl-fade-in">
+      <Box
+        sx={{
+          display: { xs: 'flex', md: 'none' },
+          position: 'sticky',
+          top: 0,
+          zIndex: 30,
+          bgcolor: 'rgba(255,255,255,0.92)',
+          backdropFilter: 'blur(10px)',
+          borderBottom: '1px solid #E5E7EB',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          px: 1,
+          py: 0.5,
+        }}
+      >
+        <IconButton aria-label="Retour" onClick={() => navigate('/produits')} sx={{ color: '#1F2937' }}>
+          <ArrowLeft size={18} />
+        </IconButton>
+        <Typography
+          sx={{
+            fontSize: '0.9rem',
+            fontWeight: 700,
+            color: '#1F2937',
+            maxWidth: '55vw',
+            textOverflow: 'ellipsis',
+            overflow: 'hidden',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {product.name_fr}
+        </Typography>
+        <IconButton aria-label="Partager" onClick={handleShare} sx={{ color: '#176B45' }}>
+          <Share2 size={18} />
+        </IconButton>
+      </Box>
+
+      <Container maxWidth="xl" sx={{ pt: { xs: 1.5, md: 3 }, px: { xs: 1.5, sm: 2.5, md: 3 } }}>
+        <Breadcrumbs sx={{ mb: { xs: 1.5, md: 3 }, fontSize: '0.84rem', color: '#6B7280' }}>
+          <Link to="/" style={{ color: '#176B45', fontWeight: 500, textDecoration: 'none' }}>
             Accueil
           </Link>
-          <Link to="/produits" style={{ color: '#064E35', fontWeight: 500 }}>
+          <Link to="/produits" style={{ color: '#176B45', fontWeight: 500, textDecoration: 'none' }}>
             Catalogue
           </Link>
           {product.category_name && (
             <Link
               to={`/produits?category=${product.category_slug || product.category_id}`}
-              style={{ color: '#064E35', fontWeight: 500 }}
+              style={{ color: '#176B45', fontWeight: 500, textDecoration: 'none' }}
             >
               {product.category_name}
             </Link>
           )}
-          <Typography color="text.primary" sx={{ fontSize: '0.84rem', fontWeight: 600 }}>
-            {product.name_fr}
-          </Typography>
+          <Typography sx={{ fontSize: '0.84rem', fontWeight: 600, color: '#1F2937' }}>{product.name_fr}</Typography>
         </Breadcrumbs>
 
-        {/* Main 2-Column Layout: LEFT = Gallery, RIGHT = Product Info */}
-        <Grid container spacing={{ xs: 3.5, md: 6 }} alignItems="flex-start">
-          {/* LEFT SIDE – Product Gallery */}
+        <Grid container spacing={{ xs: 2.5, md: 4, lg: 5 }} alignItems="flex-start">
           <Grid item xs={12} md={6}>
             <Box
               onMouseMove={(e) => {
@@ -229,10 +270,9 @@ const ProductDetailPage: React.FC = () => {
                 position: 'relative',
                 width: '100%',
                 aspectRatio: '1 / 1',
-                maxHeight: 480,
-                bgcolor: '#F8FAF8',
+                bgcolor: '#FFFFFF',
                 borderRadius: '18px',
-                border: `1px solid ${COLORS.border}`,
+                border: '1px solid #E5E7EB',
                 overflow: 'hidden',
                 display: 'flex',
                 alignItems: 'center',
@@ -250,17 +290,63 @@ const ProductDetailPage: React.FC = () => {
                     sx={{
                       width: '100%',
                       height: '100%',
-                      objectFit: 'cover',
-                      transition: 'transform 220ms ease, opacity 260ms ease',
+                      objectFit: 'contain',
+                      transition: 'transform 220ms ease, opacity 220ms ease',
                       transformOrigin: zoomOrigin ? `${zoomOrigin.x}% ${zoomOrigin.y}%` : 'center center',
-                      transform: zoomOrigin ? 'scale(1.6)' : 'scale(1)',
+                      transform: zoomOrigin ? 'scale(1.55)' : 'scale(1)',
+                      animation: 'dflImgFade 220ms ease',
                       '@keyframes dflImgFade': {
                         from: { opacity: 0.4 },
                         to: { opacity: 1 },
                       },
-                      animation: 'dflImgFade 260ms ease',
                     }}
                   />
+
+                  {galleryImages.length > 1 && (
+                    <>
+                      <IconButton
+                        size="small"
+                        aria-label="Image précédente"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          moveGallery(-1)
+                        }}
+                        sx={{
+                          position: 'absolute',
+                          left: 10,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          bgcolor: 'rgba(255,255,255,0.94)',
+                          border: '1px solid #E5E7EB',
+                          color: '#176B45',
+                          '&:hover': { bgcolor: '#FFFFFF' },
+                        }}
+                      >
+                        <ChevronLeft size={18} />
+                      </IconButton>
+                      <IconButton
+                        size="small"
+                        aria-label="Image suivante"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          moveGallery(1)
+                        }}
+                        sx={{
+                          position: 'absolute',
+                          right: 10,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          bgcolor: 'rgba(255,255,255,0.94)',
+                          border: '1px solid #E5E7EB',
+                          color: '#176B45',
+                          '&:hover': { bgcolor: '#FFFFFF' },
+                        }}
+                      >
+                        <ChevronRight size={18} />
+                      </IconButton>
+                    </>
+                  )}
+
                   <IconButton
                     size="small"
                     aria-label="Agrandir l'image"
@@ -268,28 +354,27 @@ const ProductDetailPage: React.FC = () => {
                       position: 'absolute',
                       bottom: 12,
                       right: 12,
-                      bgcolor: 'rgba(255,255,255,0.92)',
-                      color: '#064E35',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                      bgcolor: 'rgba(255,255,255,0.94)',
+                      color: '#176B45',
+                      border: '1px solid #E5E7EB',
                     }}
                   >
                     <ZoomIn size={18} />
                   </IconButton>
                 </>
               ) : (
-                <Leaf size={64} color="#168A45" />
+                <Leaf size={56} color="#176B45" />
               )}
             </Box>
 
-            {/* Thumbnail Strip (only when > 1 image) */}
             {galleryImages.length > 1 && (
               <Box
                 sx={{
                   display: 'flex',
-                  gap: 1.25,
-                  mt: 1.75,
+                  gap: 1,
+                  mt: 1.5,
                   overflowX: 'auto',
-                  pb: 0.5,
+                  pb: 0.25,
                   scrollbarWidth: 'thin',
                 }}
               >
@@ -304,17 +389,17 @@ const ProductDetailPage: React.FC = () => {
                       aria-label={`Voir image ${idx + 1}`}
                       sx={{
                         p: 0,
-                        width: 72,
-                        height: 72,
+                        width: { xs: 62, sm: 72 },
+                        height: { xs: 62, sm: 72 },
                         flexShrink: 0,
                         borderRadius: '12px',
                         overflow: 'hidden',
                         cursor: 'pointer',
-                        bgcolor: '#F8FAF8',
-                        border: active ? '2px solid #064E35' : `1px solid ${COLORS.border}`,
-                        opacity: active ? 1 : 0.72,
-                        transition: 'all 180ms ease',
-                        '&:hover': { opacity: 1, borderColor: '#168A45' },
+                        bgcolor: '#FFFFFF',
+                        border: active ? '2px solid #176B45' : '1px solid #E5E7EB',
+                        opacity: active ? 1 : 0.7,
+                        transition: 'all 160ms ease',
+                        '&:hover': { opacity: 1, borderColor: '#176B45' },
                       }}
                     >
                       <Box
@@ -331,225 +416,283 @@ const ProductDetailPage: React.FC = () => {
             )}
           </Grid>
 
-          {/* RIGHT SIDE – Product Information */}
           <Grid item xs={12} md={6} className="dfl-stagger-1">
-            {product.category_name && (
-              <Chip
-                label={product.category_name}
-                size="small"
-                onClick={() => navigate(`/produits?category=${product.category_slug || product.category_id}`)}
+            <Box sx={{ maxWidth: 700, ml: { md: 0 }, mr: 'auto' }}>
+              {product.category_name && (
+                <Chip
+                  label={product.category_name}
+                  size="small"
+                  onClick={() => navigate(`/produits?category=${product.category_slug || product.category_id}`)}
+                  sx={{
+                    mb: 1.25,
+                    bgcolor: '#E8F5ED',
+                    color: '#176B45',
+                    fontWeight: 700,
+                    fontSize: '0.75rem',
+                    cursor: 'pointer',
+                    borderRadius: '8px',
+                  }}
+                />
+              )}
+
+              <Typography
                 sx={{
-                  mb: 1.25,
-                  bgcolor: '#E8F5EC',
-                  color: '#064E35',
-                  fontWeight: 700,
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
+                  fontWeight: 800,
+                  color: '#1F2937',
+                  mb: 0.5,
+                  fontSize: { xs: '1.75rem', md: '2.25rem' },
+                  lineHeight: 1.16,
+                  letterSpacing: '-0.02em',
                 }}
-              />
-            )}
-
-            <Typography
-              variant="h3"
-              sx={{
-                fontWeight: 800,
-                color: '#172B24',
-                mb: 0.5,
-                fontSize: { xs: '1.65rem', md: '2.15rem' },
-                lineHeight: 1.2,
-              }}
-            >
-              {product.name_fr}
-            </Typography>
-            {product.name_ar && (
-              <Typography variant="body1" sx={{ color: COLORS.textSecondary, mb: 1.5, fontWeight: 500 }}>
-                {product.name_ar}
+              >
+                {product.name_fr}
               </Typography>
-            )}
 
-            {/* Price & Unit */}
-            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, my: 2 }}>
-              <Typography variant="h4" sx={{ fontWeight: 800, color: '#064E35', fontSize: '1.75rem' }}>
-                {product.selling_price.toFixed(2)} DH
-              </Typography>
-              <Typography variant="body1" sx={{ color: COLORS.textSecondary, fontWeight: 600 }}>
-                / {product.unit}
-              </Typography>
-            </Box>
-
-            {/* Availability */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 2, flexWrap: 'wrap' }}>
-              <Chip
-                label={
-                  isOutOfStock
-                    ? 'Rupture de stock'
-                    : isLowStock
-                    ? `Stock limité (${maxStock} ${product.unit})`
-                    : 'En stock'
-                }
-                size="small"
-                color={isOutOfStock ? 'error' : isLowStock ? 'warning' : 'success'}
-                sx={{ fontWeight: 700 }}
-              />
-              {!isOutOfStock && (
-                <Typography variant="caption" sx={{ color: COLORS.textSecondary, fontWeight: 500 }}>
-                  {maxStock} {product.unit} disponible{maxStock > 1 ? 's' : ''}
+              {product.name_ar && (
+                <Typography
+                  sx={{
+                    color: '#6B7280',
+                    mb: 1.5,
+                    fontWeight: 500,
+                    fontSize: { xs: '1rem', md: '1.05rem' },
+                  }}
+                >
+                  {product.name_ar}
                 </Typography>
               )}
-            </Box>
 
-            {product.description && (
-              <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.65, mb: 2.5 }}>
-                {product.description}
-              </Typography>
-            )}
+              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, my: 1.5, flexWrap: 'wrap' }}>
+                <Typography sx={{ fontWeight: 800, color: '#176B45', fontSize: { xs: '2rem', md: '2.2rem' }, lineHeight: 1 }}>
+                  {product.selling_price.toFixed(2)} DH
+                </Typography>
+                <Typography sx={{ color: '#6B7280', fontWeight: 600, fontSize: '1rem' }}>/ {product.unit}</Typography>
+              </Box>
 
-            {/* Quantity Selector + Add to Cart */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 2 }}>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  border: `1px solid ${COLORS.border}`,
-                  borderRadius: '12px',
-                  height: 46,
-                  px: 0.75,
-                  bgcolor: '#FAFDFB',
-                }}
-              >
-                <IconButton
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 2.25, flexWrap: 'wrap' }}>
+                <Chip
+                  label={stockLabel}
                   size="small"
-                  disabled={isOutOfStock || qty <= 1}
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  aria-label="Diminuer la quantité"
-                >
-                  <Minus size={16} />
-                </IconButton>
-                <Typography sx={{ px: 2, fontWeight: 700, minWidth: 36, textAlign: 'center' }}>
-                  {qty}
-                </Typography>
-                <IconButton
-                  size="small"
-                  disabled={isOutOfStock || qty >= maxStock}
-                  onClick={() => setQty((q) => Math.min(maxStock, q + 1))}
-                  aria-label="Augmenter la quantité"
-                >
-                  <Plus size={16} />
-                </IconButton>
-              </Box>
-
-              <Button
-                variant="contained"
-                size="large"
-                disabled={isOutOfStock}
-                startIcon={<ShoppingBasket size={18} />}
-                onClick={handleAddToBag}
-                sx={{
-                  flex: { xs: '1 1 100%', sm: '1 1 auto' },
-                  bgcolor: '#064E35',
-                  color: '#FFFFFF',
-                  borderRadius: '12px',
-                  px: 3.5,
-                  height: 46,
-                  fontWeight: 700,
-                  textTransform: 'none',
-                  boxShadow: '0 6px 16px rgba(6, 78, 53, 0.2)',
-                  '&:hover': { bgcolor: '#168A45' },
-                }}
-              >
-                {isOutOfStock
-                  ? 'Produit indisponible'
-                  : `Ajouter au panier — ${(product.selling_price * qty).toFixed(2)} DH`}
-              </Button>
-            </Box>
-
-            {/* Favorite & Share */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-              <Button
-                variant="outlined"
-                size="small"
-                disabled={isPending(product.id)}
-                startIcon={<Heart size={15} fill={fav ? '#DC2626' : 'none'} color={fav ? '#DC2626' : '#064E35'} />}
-                onClick={() => toggleFavorite(product)}
-                sx={{
-                  borderRadius: '10px',
-                  borderColor: fav ? '#FECACA' : COLORS.border,
-                  color: fav ? '#DC2626' : '#064E35',
-                  textTransform: 'none',
-                  fontWeight: 600,
-                }}
-              >
-                {fav ? 'Dans vos favoris' : 'Ajouter aux favoris'}
-              </Button>
-
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<Share2 size={15} />}
-                onClick={handleShare}
-                sx={{
-                  borderRadius: '10px',
-                  borderColor: COLORS.border,
-                  color: COLORS.textSecondary,
-                  textTransform: 'none',
-                  fontWeight: 600,
-                }}
-              >
-                Partager
-              </Button>
-            </Box>
-
-            {/* Trust Highlights */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, p: 2, bgcolor: '#F4F8F5', borderRadius: '12px', mb: 3 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Truck size={16} color="#168A45" />
-                <Typography variant="body2" sx={{ fontWeight: 500, color: '#172B24' }}>
-                  Livraison rapide disponible (Paiement à la livraison)
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <ShieldCheck size={16} color="#168A45" />
-                <Typography variant="body2" sx={{ fontWeight: 500, color: '#172B24' }}>
-                  Qualité sélectionnée DFL Fresh
-                </Typography>
-              </Box>
-            </Box>
-
-            {/* Details Tabs */}
-            <Box sx={{ borderBottom: `1px solid ${COLORS.border}`, mb: 2 }}>
-              <Tabs
-                value={tab}
-                onChange={(_, v) => setTab(v)}
-                sx={{
-                  '& .MuiTab-root': { textTransform: 'none', fontWeight: 600, minWidth: 100, px: 0, mr: 3 },
-                  '& .Mui-selected': { color: '#064E35 !important' },
-                  '& .MuiTabs-indicator': { backgroundColor: '#168A45' },
-                }}
-              >
-                <Tab label="Description détaillée" />
-                <Tab label="Caractéristiques" />
-              </Tabs>
-            </Box>
-
-            {tab === 0 ? (
-              <Box>
-                <Typography variant="body2" sx={{ color: '#374151', lineHeight: 1.75, mb: 1.5 }}>
-                  {product.description || 'Produit frais sélectionné quotidiennement auprès de nos producteurs partenaires.'}
-                </Typography>
-                {product.description_ar && (
-                  <Typography variant="body2" sx={{ color: COLORS.textSecondary, lineHeight: 1.75 }}>
-                    {product.description_ar}
+                  sx={{
+                    fontWeight: 700,
+                    bgcolor: stockBg,
+                    color: stockColor,
+                    borderRadius: '8px',
+                    fontSize: '0.76rem',
+                    '& .MuiChip-label': { px: 1.2 },
+                  }}
+                />
+                {!isOutOfStock && (
+                  <Typography sx={{ color: '#6B7280', fontWeight: 600, fontSize: '0.84rem' }}>
+                    {maxStock} {product.unit} disponible{maxStock > 1 ? 's' : ''}
                   </Typography>
                 )}
               </Box>
-            ) : (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Typography variant="body2"><strong>Catégorie :</strong> {product.category_name || 'Fruits & Légumes'}</Typography>
-                <Typography variant="body2"><strong>Unité de vente :</strong> {product.unit}</Typography>
-                <Typography variant="body2"><strong>Disponibilité :</strong> {isOutOfStock ? 'Rupture' : `${maxStock} ${product.unit}`}</Typography>
-                <Typography variant="body2"><strong>Conservation :</strong> À conserver dans un endroit frais et sec ou au réfrigérateur.</Typography>
+
+              <Box
+                sx={{
+                  mb: 2,
+                  py: 2,
+                  borderTop: '1px solid #E5E7EB',
+                  borderBottom: '1px solid #E5E7EB',
+                }}
+              >
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { xs: 'center', sm: 'stretch' },
+                    justifyContent: { xs: 'center', sm: 'flex-start' },
+                    gap: 1.25,
+                    width: '100%',
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      border: '1px solid #E5E7EB',
+                      borderRadius: '12px',
+                      height: 48,
+                      px: 0.8,
+                      bgcolor: '#FFFFFF',
+                      mx: { xs: 'auto', sm: 0 },
+                      minWidth: 146,
+                    }}
+                  >
+                    <IconButton
+                      size="small"
+                      disabled={isOutOfStock || qty <= 1}
+                      onClick={() => setQty((q) => Math.max(1, q - 1))}
+                      aria-label="Diminuer la quantité"
+                      sx={{ color: '#1F2937' }}
+                    >
+                      <Minus size={16} />
+                    </IconButton>
+                    <Typography sx={{ px: 2, fontWeight: 800, minWidth: 40, textAlign: 'center', color: '#1F2937' }}>
+                      {qty}
+                    </Typography>
+                    <IconButton
+                      size="small"
+                      disabled={isOutOfStock || qty >= maxStock}
+                      onClick={() => setQty((q) => Math.min(maxStock, q + 1))}
+                      aria-label="Augmenter la quantité"
+                      sx={{ color: '#1F2937' }}
+                    >
+                      <Plus size={16} />
+                    </IconButton>
+                  </Box>
+
+                  <Button
+                    variant="contained"
+                    disabled={isOutOfStock}
+                    startIcon={<ShoppingBasket size={18} />}
+                    onClick={handleAddToBag}
+                    sx={{
+                      width: { xs: 'min(100%, 560px)', sm: 'auto' },
+                      minWidth: { sm: 290 },
+                      height: 48,
+                      mx: { xs: 'auto', sm: 0 },
+                      px: 3.25,
+                      bgcolor: '#176B45',
+                      color: '#FFFFFF',
+                      borderRadius: '12px',
+                      fontWeight: 700,
+                      textTransform: 'none',
+                      whiteSpace: 'nowrap',
+                      '&:hover': { bgcolor: '#064B35' },
+                    }}
+                  >
+                    {isOutOfStock
+                      ? 'Produit indisponible'
+                      : `Ajouter au panier — ${(product.selling_price * qty).toFixed(2)} DH`}
+                  </Button>
+                </Box>
+
+                <Box
+                  sx={{
+                    mt: 1.4,
+                    width: { xs: 'min(100%, 560px)', sm: '100%' },
+                    mx: 'auto',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    gap: 1,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    disabled={isPending(product.id)}
+                    startIcon={<Heart size={15} fill={fav ? '#DC2626' : 'none'} color={fav ? '#DC2626' : '#176B45'} />}
+                    onClick={() => toggleFavorite(product)}
+                    sx={{
+                      flex: { xs: '1 1 48%', sm: '0 1 auto' },
+                      maxWidth: { xs: 270, sm: 'none' },
+                      minHeight: 40,
+                      borderRadius: '10px',
+                      borderColor: fav ? '#FECACA' : '#E5E7EB',
+                      color: fav ? '#DC2626' : '#176B45',
+                      textTransform: 'none',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {fav ? 'Dans vos favoris' : 'Ajouter aux favoris'}
+                  </Button>
+
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<Share2 size={15} />}
+                    onClick={handleShare}
+                    sx={{
+                      flex: { xs: '1 1 48%', sm: '0 1 auto' },
+                      maxWidth: { xs: 270, sm: 'none' },
+                      minHeight: 40,
+                      borderRadius: '10px',
+                      borderColor: '#E5E7EB',
+                      color: '#6B7280',
+                      textTransform: 'none',
+                      fontWeight: 600,
+                    }}
+                  >
+                    Partager
+                  </Button>
+                </Box>
               </Box>
-            )}
+
+              <Box sx={{ borderBottom: '1px solid #E5E7EB', mb: 1.5 }}>
+                <Tabs
+                  value={tab}
+                  onChange={(_, v) => setTab(v)}
+                  variant="scrollable"
+                  allowScrollButtonsMobile
+                  sx={{
+                    minHeight: 38,
+                    '& .MuiTab-root': {
+                      textTransform: 'none',
+                      fontWeight: 600,
+                      minHeight: 38,
+                      minWidth: 120,
+                      px: 0,
+                      mr: 2.5,
+                      color: '#6B7280',
+                    },
+                    '& .Mui-selected': { color: '#176B45 !important' },
+                    '& .MuiTabs-indicator': { backgroundColor: '#176B45', height: 2 },
+                  }}
+                >
+                  <Tab label="Description détaillée" />
+                  <Tab label="Caractéristiques" />
+                </Tabs>
+              </Box>
+
+              {tab === 0 ? (
+                <Box>
+                  <Typography sx={{ color: '#374151', lineHeight: 1.8, mb: product.description_ar ? 1.5 : 0 }}>
+                    {product.description || 'Produit frais sélectionné quotidiennement auprès de nos producteurs partenaires.'}
+                  </Typography>
+                  {product.description_ar && (
+                    <Typography sx={{ color: '#6B7280', lineHeight: 1.9, direction: 'rtl', textAlign: 'right' }}>
+                      {product.description_ar}
+                    </Typography>
+                  )}
+                </Box>
+              ) : (
+                <Box sx={{ display: 'grid', rowGap: 0.9 }}>
+                  <Typography sx={{ color: '#1F2937', fontSize: '0.9rem' }}><strong>Catégorie :</strong> {product.category_name || 'Fruits & Légumes'}</Typography>
+                  <Typography sx={{ color: '#1F2937', fontSize: '0.9rem' }}><strong>Unité de vente :</strong> {product.unit}</Typography>
+                  <Typography sx={{ color: '#1F2937', fontSize: '0.9rem' }}><strong>Disponibilité :</strong> {isOutOfStock ? 'Rupture' : `${maxStock} ${product.unit}`}</Typography>
+                  <Typography sx={{ color: '#1F2937', fontSize: '0.9rem' }}><strong>Conservation :</strong> À conserver dans un endroit frais et sec ou au réfrigérateur.</Typography>
+                </Box>
+              )}
+
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                  p: 2,
+                  bgcolor: '#F7FBF9',
+                  borderRadius: '12px',
+                  border: '1px solid #E5E7EB',
+                  mt: 2.25,
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Truck size={16} color="#176B45" />
+                  <Typography sx={{ fontSize: '0.9rem', fontWeight: 500, color: '#1F2937' }}>
+                    Livraison rapide disponible (Paiement à la livraison)
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <ShieldCheck size={16} color="#176B45" />
+                  <Typography sx={{ fontSize: '0.9rem', fontWeight: 500, color: '#1F2937' }}>
+                    Qualité sélectionnée DFL Fresh
+                  </Typography>
+                </Box>
+              </Box>
+            </Box>
           </Grid>
         </Grid>
 
@@ -562,6 +705,7 @@ const ProductDetailPage: React.FC = () => {
               products={relatedProducts}
               isLoading={relatedLoading}
               seeAllPath={`/produits?category=${product.category_slug || ''}`}
+              continuousAutoplay
             />
           </RevealOnScroll>
         )}
@@ -574,6 +718,7 @@ const ProductDetailPage: React.FC = () => {
               title="Récemment consultés"
               products={recentlyViewed}
               seeAllPath="/produits"
+              continuousAutoplay
             />
           </RevealOnScroll>
         )}

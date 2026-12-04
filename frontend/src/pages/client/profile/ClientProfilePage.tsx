@@ -36,7 +36,9 @@ import { useToast } from '../../../components/notifications/ToastProvider'
 import { formatCurrency } from '../../../utils/currency'
 import { useLiveSync } from '../../../ws'
 
-type SectionKey = 'profile' | 'security'
+import ClientOrdersSection from './ClientOrdersSection'
+
+type SectionKey = 'profile' | 'orders' | 'security'
 
 const UI = {
   darkGreen: '#064E32',
@@ -49,13 +51,17 @@ const UI = {
   border: '#E5EBE7',
 }
 
-const ClientProfilePage: React.FC = () => {
+const ClientProfilePage: React.FC<{ initialSection?: SectionKey }> = ({ initialSection = 'profile' }) => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { user, updateUser, logout } = useAuth()
   const { showToast } = useToast()
 
-  const [activeSection, setActiveSection] = useState<SectionKey>('profile')
+  const [activeSection, setActiveSection] = useState<SectionKey>(initialSection)
+
+  React.useEffect(() => {
+    setActiveSection(initialSection)
+  }, [initialSection])
   const [fullName, setFullName] = useState(user?.full_name || '')
   const [phone, setPhone] = useState(user?.phone || '')
   const [savingProfile, setSavingProfile] = useState(false)
@@ -125,9 +131,9 @@ const ClientProfilePage: React.FC = () => {
     showToast({ type: 'success', title: 'Sécurité', message: 'Demande de mise à jour du mot de passe enregistrée.' })
   }
 
-  const navItems: Array<{ key: SectionKey | 'orders' | 'favorites'; label: string; icon: React.ReactNode; route?: string }> = [
+  const navItems: Array<{ key: SectionKey | 'favorites'; label: string; icon: React.ReactNode; route?: string }> = [
     { key: 'profile', label: 'Mon Profil', icon: <UserRound size={18} /> },
-    { key: 'orders', label: 'Mes Commandes', icon: <Package size={18} />, route: '/mes-commandes' },
+    { key: 'orders', label: 'Mes Commandes', icon: <Package size={18} /> },
     { key: 'favorites', label: 'Mes Favoris', icon: <Heart size={18} />, route: '/favoris' },
     { key: 'security', label: 'Sécurité', icon: <Shield size={18} /> },
   ]
@@ -175,7 +181,17 @@ const ClientProfilePage: React.FC = () => {
                 </Typography>
               </Box>
 
-              <Box sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column' }, gap: 0.5, overflowX: { xs: 'auto', md: 'visible' } }}>
+              <Box
+                sx={{
+                  display: { xs: 'grid', md: 'flex' },
+                  gridTemplateColumns: { xs: '1fr' },
+                  '@media (min-width: 360px) and (max-width: 899px)': {
+                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  },
+                  flexDirection: { md: 'column' },
+                  gap: { xs: 1, md: 0.5 },
+                }}
+              >
                 {navItems.map((item) => {
                   const isActive = activeSection === item.key
                   return (
@@ -191,22 +207,25 @@ const ClientProfilePage: React.FC = () => {
                       sx={{
                         display: 'flex',
                         alignItems: 'center',
+                        justifyContent: { xs: 'center', md: 'flex-start' },
                         gap: 1.25,
                         px: 1.5,
                         py: 1.1,
                         borderRadius: '12px',
                         cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        bgcolor: isActive ? UI.lightGreen : 'transparent',
-                        color: isActive ? UI.primary : UI.textPrimary,
+                        minWidth: 0,
+                        bgcolor: isActive ? '#E8F5ED' : { xs: '#F8FAF9', md: 'transparent' },
+                        color: isActive ? '#176B45' : UI.textPrimary,
                         fontWeight: isActive ? 700 : 500,
-                        fontSize: '0.9rem',
+                        fontSize: { xs: '0.86rem', sm: '0.9rem' },
                         transition: 'all 0.15s ease',
-                        '&:hover': { bgcolor: UI.lightGreen, color: UI.primary },
+                        '&:hover': { bgcolor: '#E8F5ED', color: '#176B45' },
                       }}
                     >
-                      {item.icon}
-                      <span>{item.label}</span>
+                      <Box sx={{ display: 'inline-flex', flexShrink: 0 }}>{item.icon}</Box>
+                      <Box component="span" sx={{ minWidth: 0, lineHeight: 1.3 }}>
+                        {item.label}
+                      </Box>
                     </Box>
                   )
                 })}
@@ -218,15 +237,18 @@ const ClientProfilePage: React.FC = () => {
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
+                    justifyContent: { xs: 'center', md: 'flex-start' },
                     gap: 1.25,
                     px: 1.5,
                     py: 1.1,
                     borderRadius: '12px',
                     cursor: 'pointer',
-                    whiteSpace: 'nowrap',
+                    gridColumn: { xs: '1 / -1', md: 'auto' },
+                    bgcolor: { xs: '#FEF2F2', md: 'transparent' },
                     color: '#C62828',
                     fontWeight: 600,
-                    fontSize: '0.9rem',
+                    fontSize: { xs: '0.86rem', sm: '0.9rem' },
+                    transition: 'all 0.15s ease',
                     '&:hover': { bgcolor: '#FDECEC' },
                   }}
                 >
@@ -280,7 +302,16 @@ const ClientProfilePage: React.FC = () => {
                       sx={{ bgcolor: UI.white, color: UI.primary, fontWeight: 600, fontSize: '0.72rem', height: 22 }}
                     />
                   </Box>
-                  <Typography variant="body2" sx={{ color: UI.textSecondary, mt: 0.25 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: UI.textSecondary,
+                      mt: 0.25,
+                      fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                      overflowWrap: 'anywhere',
+                      wordBreak: 'break-word',
+                    }}
+                  >
                     {user?.email}
                   </Typography>
                 </Box>
@@ -384,7 +415,7 @@ const ClientProfilePage: React.FC = () => {
                       />
                     </Box>
 
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, flexWrap: 'wrap' }}>
+                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column-reverse', sm: 'row' }, alignItems: 'center', justifyContent: { xs: 'center', sm: 'flex-end' }, gap: 1.5, flexWrap: 'wrap' }}>
                       <Button
                         type="button"
                         variant="outlined"
@@ -418,6 +449,9 @@ const ClientProfilePage: React.FC = () => {
               </Card>
             )}
 
+            {/* Section: Mes Commandes */}
+            {activeSection === 'orders' && <ClientOrdersSection />}
+
             {/* Section: Sécurité */}
             {activeSection === 'security' && (
               <Card elevation={0} sx={{ bgcolor: UI.white, border: `1px solid ${UI.border}`, borderRadius: '18px' }}>
@@ -431,7 +465,7 @@ const ClientProfilePage: React.FC = () => {
                   </Typography>
 
                   <form onSubmit={handlePasswordSubmit}>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 440 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 440, mx: 'auto' }}>
                       <TextField
                         label="Mot de passe actuel"
                         type={showPwd ? 'text' : 'password'}
@@ -475,7 +509,7 @@ const ClientProfilePage: React.FC = () => {
                       <Button
                         type="submit"
                         variant="contained"
-                        sx={{ alignSelf: 'flex-start', borderRadius: '10px', bgcolor: UI.primary, textTransform: 'none', fontWeight: 600, boxShadow: 'none', '&:hover': { bgcolor: UI.darkGreen } }}
+                        sx={{ alignSelf: 'center', borderRadius: '10px', bgcolor: UI.primary, textTransform: 'none', fontWeight: 600, boxShadow: 'none', '&:hover': { bgcolor: UI.darkGreen } }}
                       >
                         Mettre à jour le mot de passe
                       </Button>

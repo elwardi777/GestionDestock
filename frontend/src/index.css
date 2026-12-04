@@ -264,3 +264,41 @@ img {
   max-width: 100%;
   display: block;
 }
+
+/* Responsive Admin Suite safeguards across all breakpoints */
+.MuiTableContainer-root {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.MuiDataGrid-root {
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .MuiDialog-paper {
+    margin: 12px !important;
+    width: calc(100% - 24px) !important;
+    max-width: 100% !important;
+  }
+
+  .MuiDialogActions-root {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 1440px) {
+  .MuiTableCell-root {
+    padding: 10px 10px !important;
+    font-size: 0.8125rem;
+  }
+
+  .MuiTableCell-root .MuiButton-root {
+    white-space: nowrap;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+  }
+}

@@ -7,7 +7,8 @@ import {
 import {
   Search, ShoppingBag, UserRound, LogOut, ChevronDown, ChevronRight,
   Package, LayoutDashboard, Truck, Tag, Apple, Cherry,
-  Carrot, Citrus, Leaf, ShoppingBasket, Sparkles, MapPin, ArrowRight, X
+  Carrot, Citrus, Leaf, ShoppingBasket, Sparkles, MapPin, ArrowRight, X,
+  Menu as MenuIcon, Headset
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useCart } from '../../contexts/CartContext'
@@ -16,6 +17,7 @@ import { API_URL, categoriesApi } from '../../services/api'
 import { Category } from '../../types'
 import { COLORS } from '../../theme/theme'
 import ClientGlobalSearch from './ClientGlobalSearch'
+import MobileNavDrawer from './MobileNavDrawer'
 
 const STORE_CATEGORY_ASSETS: Record<string, string> = {
   fruits: '/store-assets/fruits.webp',
@@ -44,6 +46,7 @@ const ClientHeader: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [menuKey, setMenuKey] = useState<string | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [deliveryCity, setDeliveryCity] = useState(() => localStorage.getItem('dfl_city') || 'Casablanca')
   const [cityDialogOpen, setCityDialogOpen] = useState(false)
   const [announcementVisible, setAnnouncementVisible] = useState(
@@ -102,6 +105,7 @@ const ClientHeader: React.FC = () => {
 
   useEffect(() => {
     setMenuKey(null)
+    setMobileDrawerOpen(false)
   }, [location.pathname, location.search])
 
   const navItems = [
@@ -113,6 +117,7 @@ const ClientHeader: React.FC = () => {
     { name: 'Herbes', icon: Leaf, slug: 'herbes' },
     { name: 'Paniers', icon: ShoppingBasket, slug: 'paniers-prets' },
     { name: 'Produits Frais', icon: Cherry, slug: 'frais' },
+    { name: 'Contact', icon: Headset, slug: 'contact' },
   ]
 
   const { data: publicCategories } = useQuery<Category[]>({
@@ -168,6 +173,16 @@ const ClientHeader: React.FC = () => {
 
       <header className="site-header">
         <div className="shell header-main">
+          <button
+            type="button"
+            className="mobile-menu-trigger"
+            onClick={() => setMobileDrawerOpen(true)}
+            aria-label="Ouvrir le menu"
+            aria-expanded={mobileDrawerOpen}
+          >
+            <MenuIcon size={24} strokeWidth={2} />
+          </button>
+
           <div className="sf-brand" onClick={() => navigate('/')} aria-label="DFL Fresh — Accueil">
             <Box className="sf-brand-logo-wrap" sx={{ bgcolor: 'transparent', boxShadow: 'none', borderRadius: '999px' }}>
               <Box
@@ -213,6 +228,24 @@ const ClientHeader: React.FC = () => {
                     <strong>{user.full_name.split(' ')[0]}</strong>
                   </div>
                   <ChevronDown size={14} />
+                </button>
+
+                <button
+                  type="button"
+                  className="mobile-profile-pill"
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  aria-label="Menu du profil"
+                  onClick={() => setAccountOpen((prev) => !prev)}
+                >
+                  <span className="mobile-profile-avatar">
+                    {user.full_name?.trim().charAt(0).toUpperCase() || 'U'}
+                    <span className="mobile-profile-dot" aria-hidden="true" />
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`mobile-profile-chevron${accountOpen ? ' mobile-profile-chevron--open' : ''}`}
+                  />
                 </button>
 
                 {accountOpen && (
@@ -336,13 +369,28 @@ const ClientHeader: React.FC = () => {
                 )}
               </Box>
             ) : (
-              <Link to="/login" className="account-button">
-                <UserRound size={22} strokeWidth={1.6} />
-                <div>
-                  <small>Bienvenue chez DFL Fresh</small>
-                  <strong>Se connecter</strong>
-                </div>
-              </Link>
+              <>
+                <Link to="/login" className="account-button">
+                  <UserRound size={22} strokeWidth={1.6} />
+                  <div>
+                    <small>Bienvenue chez DFL Fresh</small>
+                    <strong>Se connecter</strong>
+                  </div>
+                </Link>
+                <Link
+                  to="/login"
+                  className="mobile-profile-pill"
+                  aria-label="Se connecter"
+                >
+                  <span className="mobile-profile-avatar">
+                    <UserRound size={16} strokeWidth={2} />
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`mobile-profile-chevron${accountOpen ? ' mobile-profile-chevron--open' : ''}`}
+                  />
+                </Link>
+              </>
             )}
 
             <button
@@ -367,11 +415,19 @@ const ClientHeader: React.FC = () => {
                   key={item.slug}
                   type="button"
                   className="nav-item"
-                  data-active={menuKey === item.slug}
-                  aria-expanded={menuKey === item.slug}
-                  onMouseEnter={() => setMenuKey(item.slug === 'promotions' ? null : item.slug)}
+                  data-active={
+                    item.slug === 'contact'
+                      ? location.pathname === '/contact'
+                      : menuKey === item.slug
+                  }
+                  aria-expanded={item.slug === 'contact' ? undefined : menuKey === item.slug}
+                  onMouseEnter={() =>
+                    setMenuKey(item.slug === 'promotions' || item.slug === 'contact' ? null : item.slug)
+                  }
                   onClick={() => {
-                    if (item.slug === 'promotions') {
+                    if (item.slug === 'contact') {
+                      navigate('/contact')
+                    } else if (item.slug === 'promotions') {
                       navigate('/produits?promo=true')
                     } else if (item.slug === 'tous' || item.slug === 'frais') {
                       navigate('/produits')
@@ -383,7 +439,7 @@ const ClientHeader: React.FC = () => {
                 >
                   <Icon size={16} />
                   <span>{item.name}</span>
-                  {item.slug !== 'promotions' && <ChevronDown size={12} />}
+                  {item.slug !== 'promotions' && item.slug !== 'contact' && <ChevronDown size={12} />}
                 </button>
               )
             })}
@@ -420,6 +476,12 @@ const ClientHeader: React.FC = () => {
           )}
         </div>
       </header>
+
+      <MobileNavDrawer
+        open={mobileDrawerOpen}
+        onClose={() => setMobileDrawerOpen(false)}
+        categories={megaCats}
+      />
 
       <Dialog open={cityDialogOpen} onClose={() => setCityDialogOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>Choisir votre ville de livraison</DialogTitle>

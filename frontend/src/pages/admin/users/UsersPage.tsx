@@ -6,7 +6,7 @@ import {
   Select, FormControl, InputLabel, Switch, FormControlLabel, Grid,
   Divider, Autocomplete, InputAdornment, Menu, ListItemIcon, ListItemText
 } from '@mui/material'
-import { Plus, Trash2, Power, Shield, Pencil, Search, MoreHorizontal, MapPin, ChevronRight } from 'lucide-react'
+import { Plus, Trash2, Power, Shield, ShieldCheck, Pencil, Search, MoreHorizontal, MapPin, ChevronRight, Eye, EyeOff, UserPlus, X } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
 import { usersApi, permissionsApi } from '../../../services/api'
@@ -111,6 +111,9 @@ const UsersPage: React.FC = () => {
     queryClient.invalidateQueries({ queryKey: ['users'] })
     refetchUsers()
   })
+
+  const [showPassword, setShowPassword] = useState(false)
+  const [geoSearch, setGeoSearch] = useState('')
 
   const createMutation = useMutation({
     mutationFn: (data: object) => usersApi.create(data),
@@ -927,78 +930,488 @@ const UsersPage: React.FC = () => {
         </MenuItem>
       </Menu>
 
-      <Dialog open={geoDialogOpen} onClose={() => setGeoDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Gestion des villes et quartiers</DialogTitle>
-        <DialogContent sx={{ pt: 2 }}>
-          <Typography variant="body2" sx={{ color: COLORS.textSecondary, mb: 2 }}>
-            Le catalogue est partagé par les formulaires d’affectation. Seul l’administrateur peut le modifier.
-          </Typography>
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={8}>
-              <TextField fullWidth label="Nouvelle ville" value={newCity}
-                onChange={(e) => setNewCity(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleAddCity() } }} />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <Button fullWidth variant="contained" startIcon={<Plus size={16} />} onClick={() => void handleAddCity()}
-                sx={{ height: 56, bgcolor: COLORS.primaryGreen }}>Ajouter la ville</Button>
-            </Grid>
-            <Grid item xs={12}>
-              <FormControl fullWidth>
-                <InputLabel>Ville à gérer</InputLabel>
-                <Select value={selectedGeoCity} label="Ville à gérer"
-                  onChange={(e) => setSelectedGeoCity(e.target.value)}>
-                  {availableCities.map(city => <MenuItem key={city} value={city}>{city}</MenuItem>)}
-                </Select>
-              </FormControl>
-            </Grid>
+      <Dialog
+        open={geoDialogOpen}
+        onClose={() => setGeoDialogOpen(false)}
+        maxWidth={false}
+        PaperProps={{
+          sx: {
+            width: { xs: 'calc(100vw - 24px)', md: 720 },
+            maxWidth: 760,
+            maxHeight: '85vh',
+            m: { xs: 1.5, sm: 3 },
+            borderRadius: '18px',
+            bgcolor: '#FFFFFF',
+            border: '1px solid #E5EBE7',
+            boxShadow: '0 20px 50px rgba(6, 75, 45, 0.14)',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          },
+        }}
+      >
+        {/* Fixed Header */}
+        <DialogTitle
+          sx={{
+            px: { xs: 2, sm: 3 },
+            py: 2,
+            borderBottom: '1px solid #E5EBE7',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 2,
+            flexShrink: 0,
+            bgcolor: '#FFFFFF',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '50%',
+                bgcolor: '#E8F5ED',
+                color: '#087D42',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <MapPin size={20} />
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#172B24', lineHeight: 1.25 }} noWrap>
+                Gestion des villes et quartiers
+              </Typography>
+              <Typography variant="caption" sx={{ color: '#5F6B65', display: 'block', lineHeight: 1.3 }}>
+                Le catalogue est partagé par les formulaires d&apos;affectation. Seul l&apos;administrateur peut le modifier.
+              </Typography>
+            </Box>
+          </Box>
+
+          <IconButton
+            size="small"
+            onClick={() => setGeoDialogOpen(false)}
+            aria-label="Fermer"
+            sx={{
+              color: '#5F6B65',
+              borderRadius: '10px',
+              flexShrink: 0,
+              '&:hover': { bgcolor: '#E8F5ED', color: '#087D42' },
+            }}
+          >
+            <X size={18} />
+          </IconButton>
+        </DialogTitle>
+
+        {/* Scrollable Content */}
+        <DialogContent
+          sx={{
+            p: { xs: 2, sm: 3 },
+            bgcolor: '#F7FAF8',
+            flex: '1 1 auto',
+            overflowY: 'auto',
+          }}
+        >
+          {/* City Management */}
+          <Box
+            sx={{
+              p: { xs: 1.75, sm: 2.25 },
+              mb: 2,
+              bgcolor: '#FFFFFF',
+              borderRadius: '14px',
+              border: '1px solid #E5EBE7',
+            }}
+          >
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#172B24', mb: 1.5 }}>
+              Villes
+            </Typography>
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                gap: 1.25,
+                mb: 1.75,
+              }}
+            >
+              <TextField
+                fullWidth
+                size="small"
+                label="Nouvelle ville"
+                value={newCity}
+                onChange={(e) => setNewCity(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void handleAddCity()
+                  }
+                }}
+              />
+              <Button
+                variant="contained"
+                startIcon={<Plus size={16} />}
+                onClick={() => void handleAddCity()}
+                sx={{
+                  height: 40,
+                  px: 2.5,
+                  borderRadius: '10px',
+                  bgcolor: '#087D42',
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  boxShadow: 'none',
+                  '&:hover': { bgcolor: '#064B2D', boxShadow: 'none' },
+                }}
+              >
+                Ajouter la ville
+              </Button>
+            </Box>
+
+            <FormControl fullWidth size="small">
+              <InputLabel>Ville à gérer</InputLabel>
+              <Select
+                value={selectedGeoCity}
+                label="Ville à gérer"
+                onChange={(e) => {
+                  setSelectedGeoCity(e.target.value)
+                  setGeoSearch('')
+                }}
+              >
+                {availableCities.map((city) => (
+                  <MenuItem key={city} value={city}>
+                    {city}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+
+          {/* Neighborhood Management */}
+          {selectedGeoCity && (
+            <Box
+              sx={{
+                p: { xs: 1.75, sm: 2.25 },
+                bgcolor: '#FFFFFF',
+                borderRadius: '14px',
+                border: '1px solid #E5EBE7',
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#172B24' }}>
+                  Quartiers — {selectedGeoCity}
+                </Typography>
+                <Chip
+                  size="small"
+                  label={`${(geographyCatalog[selectedGeoCity] || []).length} enregistré(s)`}
+                  sx={{ bgcolor: '#E8F5ED', color: '#087D42', fontWeight: 700, fontSize: '0.74rem' }}
+                />
+              </Box>
+
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  gap: 1.25,
+                  mb: 1.5,
+                }}
+              >
+                <TextField
+                  fullWidth
+                  size="small"
+                  label={`Nouveau quartier — ${selectedGeoCity}`}
+                  value={newQuartier}
+                  onChange={(e) => setNewQuartier(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      void handleAddQuartier()
+                    }
+                  }}
+                />
+                <Button
+                  variant="contained"
+                  startIcon={<Plus size={16} />}
+                  onClick={() => void handleAddQuartier()}
+                  sx={{
+                    height: 40,
+                    px: 2.5,
+                    borderRadius: '10px',
+                    bgcolor: '#087D42',
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    boxShadow: 'none',
+                    '&:hover': { bgcolor: '#064B2D', boxShadow: 'none' },
+                  }}
+                >
+                  Ajouter quartier
+                </Button>
+              </Box>
+
+              <TextField
+                fullWidth
+                size="small"
+                placeholder="Rechercher un quartier..."
+                value={geoSearch}
+                onChange={(e) => setGeoSearch(e.target.value)}
+                sx={{ mb: 1.75 }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Search size={15} color="#5F6B65" />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                {(geographyCatalog[selectedGeoCity] || [])
+                  .filter((q) => !geoSearch.trim() || q.toLowerCase().includes(geoSearch.trim().toLowerCase()))
+                  .map((quartier) => (
+                    <Chip
+                      key={quartier}
+                      icon={<MapPin size={13} color="#087D42" />}
+                      label={quartier}
+                      variant="outlined"
+                      onClick={() => handleRenameQuartier(selectedGeoCity, quartier)}
+                      onDelete={() => void handleDeleteQuartier(selectedGeoCity, quartier)}
+                      deleteIcon={<X size={14} />}
+                      sx={{
+                        borderRadius: '999px',
+                        bgcolor: '#F7FAF8',
+                        borderColor: '#E5EBE7',
+                        color: '#172B24',
+                        fontWeight: 500,
+                        '&:hover': { bgcolor: '#E8F5ED', borderColor: '#087D42' },
+                        '& .MuiChip-deleteIcon': {
+                          color: '#5F6B65',
+                          '&:hover': { color: '#C62828' },
+                        },
+                      }}
+                    />
+                  ))}
+              </Box>
+            </Box>
+          )}
+        </DialogContent>
+
+        {/* Footer Actions */}
+        <DialogActions
+          sx={{
+            px: { xs: 2, sm: 3 },
+            py: 1.75,
+            borderTop: '1px solid #E5EBE7',
+            bgcolor: '#FFFFFF',
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'stretch', sm: 'center' },
+            justifyContent: 'space-between',
+            gap: 1.25,
+            flexShrink: 0,
+          }}
+        >
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
             {selectedGeoCity && (
               <>
-                <Grid item xs={12} sm={8}>
-                  <TextField fullWidth label={`Nouveau quartier — ${selectedGeoCity}`} value={newQuartier}
-                    onChange={(e) => setNewQuartier(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleAddQuartier() } }} />
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <Button fullWidth variant="contained" startIcon={<Plus size={16} />} onClick={() => void handleAddQuartier()}
-                    sx={{ height: 56, bgcolor: COLORS.primaryGreen }}>Ajouter quartier</Button>
-                </Grid>
-                <Grid item xs={12}>
-                  <Typography variant="subtitle2" sx={{ mb: 1 }}>Quartiers enregistrés ({(geographyCatalog[selectedGeoCity] || []).length})</Typography>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                    {(geographyCatalog[selectedGeoCity] || []).map(quartier => (
-                      <Chip key={quartier} label={quartier} variant="outlined"
-                        onDelete={() => void handleDeleteQuartier(selectedGeoCity, quartier)}
-                        deleteIcon={<Trash2 size={14} />}
-                        onClick={() => handleRenameQuartier(selectedGeoCity, quartier)} />
-                    ))}
-                  </Box>
-                </Grid>
-                <Grid item xs={12}>
-                  <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
-                    <Button onClick={() => handleRenameCity(selectedGeoCity)}>Renommer la ville</Button>
-                    <Button color="error" onClick={() => void handleDeleteCity(selectedGeoCity)}>Supprimer la ville</Button>
-                  </Box>
-                </Grid>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => handleRenameCity(selectedGeoCity)}
+                  sx={{
+                    borderRadius: '10px',
+                    borderColor: '#087D42',
+                    color: '#087D42',
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    '&:hover': { bgcolor: '#E8F5ED', borderColor: '#064B2D' },
+                  }}
+                >
+                  Renommer la ville
+                </Button>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="error"
+                  onClick={() => void handleDeleteCity(selectedGeoCity)}
+                  sx={{
+                    borderRadius: '10px',
+                    textTransform: 'none',
+                    fontWeight: 600,
+                  }}
+                >
+                  Supprimer la ville
+                </Button>
               </>
             )}
-          </Grid>
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setGeoDialogOpen(false)}>Fermer</Button>
+          </Box>
+          <Button
+            variant="outlined"
+            onClick={() => setGeoDialogOpen(false)}
+            sx={{
+              borderRadius: '10px',
+              borderColor: '#E5EBE7',
+              color: '#172B24',
+              textTransform: 'none',
+              fontWeight: 600,
+              '&:hover': { bgcolor: '#F7FAF8', borderColor: '#CBD5E1' },
+            }}
+          >
+            Fermer
+          </Button>
         </DialogActions>
       </Dialog>
 
-      <Dialog open={dialog.open && dialog.mode !== 'permissions'} onClose={() => setDialog({ open: false, mode: 'create' })} maxWidth="sm" fullWidth>
-        <DialogTitle>{dialog.mode === 'edit' ? 'Modifier le compte' : 'Créer un compte'}</DialogTitle>
-        <DialogContent sx={{ pt: 2 }}>
-          <Grid container spacing={2} sx={{ mt: 0.5 }}>
-            <Grid item xs={12}><TextField fullWidth label="Nom complet" value={form.full_name} onChange={(e) => setForm(p => ({ ...p, full_name: e.target.value }))} required /></Grid>
-            <Grid item xs={12} sm={6}><TextField fullWidth label="Email" type="email" value={form.email} disabled={dialog.mode === 'edit'} onChange={(e) => setForm(p => ({ ...p, email: e.target.value }))} required /></Grid>
-            <Grid item xs={12} sm={6}><TextField fullWidth label="Téléphone" value={form.phone} onChange={(e) => setForm(p => ({ ...p, phone: e.target.value }))} /></Grid>
+      <Dialog
+        open={dialog.open && dialog.mode !== 'permissions'}
+        onClose={() => setDialog({ open: false, mode: 'create' })}
+        maxWidth={false}
+        PaperProps={{
+          sx: {
+            width: { xs: 'calc(100vw - 24px)', md: 820 },
+            maxWidth: 860,
+            maxHeight: '85vh',
+            m: { xs: 1.5, sm: 3 },
+            borderRadius: '16px',
+            bgcolor: '#FFFFFF',
+            border: '1px solid #E5EBE7',
+            boxShadow: '0 20px 50px rgba(6, 78, 54, 0.14)',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          },
+        }}
+      >
+        {/* Fixed Modal Header */}
+        <DialogTitle
+          sx={{
+            px: { xs: 2, sm: 3 },
+            py: 2,
+            borderBottom: '1px solid #E5EBE7',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 2,
+            flexShrink: 0,
+            bgcolor: '#FFFFFF',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '12px',
+                bgcolor: '#F1F8F3',
+                color: '#087A43',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <UserPlus size={20} />
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#172B24', lineHeight: 1.25 }} noWrap>
+                {dialog.mode === 'edit' ? 'Modifier l\'utilisateur' : 'Ajouter un utilisateur'}
+              </Typography>
+              <Typography variant="caption" sx={{ color: '#5F6B65', display: 'block', lineHeight: 1.3 }} noWrap>
+                Créez un compte et configurez ses accès.
+              </Typography>
+            </Box>
+          </Box>
+
+          <IconButton
+            size="small"
+            onClick={() => setDialog({ open: false, mode: 'create' })}
+            aria-label="Fermer"
+            sx={{
+              color: '#5F6B65',
+              borderRadius: '10px',
+              '&:hover': { bgcolor: '#F1F8F3', color: '#087A43' },
+            }}
+          >
+            <X size={18} />
+          </IconButton>
+        </DialogTitle>
+
+        {/* Scrollable Modal Content */}
+        <DialogContent
+          sx={{
+            p: { xs: 2, sm: 3 },
+            flex: '1 1 auto',
+            overflowY: 'auto',
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#087A43 #F1F8F3',
+            '&::-webkit-scrollbar': { width: 6 },
+            '&::-webkit-scrollbar-track': { background: '#F1F8F3', borderRadius: 999 },
+            '&::-webkit-scrollbar-thumb': { background: '#087A43', borderRadius: 999 },
+          }}
+        >
+          <Grid container spacing={2} sx={{ mt: 0 }}>
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                size="small"
+                label="Nom complet"
+                value={form.full_name}
+                onChange={(e) => setForm(p => ({ ...p, full_name: e.target.value }))}
+                required
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                size="small"
+                label="Email"
+                type="email"
+                value={form.email}
+                disabled={dialog.mode === 'edit'}
+                onChange={(e) => setForm(p => ({ ...p, email: e.target.value }))}
+                required
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                size="small"
+                label="Téléphone"
+                value={form.phone}
+                onChange={(e) => setForm(p => ({ ...p, phone: e.target.value }))}
+              />
+            </Grid>
             {dialog.mode === 'create' && (
-              <Grid item xs={12}><TextField fullWidth label="Mot de passe" type="password" value={form.password} onChange={(e) => setForm(p => ({ ...p, password: e.target.value }))} required /></Grid>
+              <Grid item xs={12}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Mot de passe"
+                  type={showPassword ? 'text' : 'password'}
+                  value={form.password}
+                  onChange={(e) => setForm(p => ({ ...p, password: e.target.value }))}
+                  required
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          size="small"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                          edge="end"
+                        >
+                          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+              </Grid>
             )}
             <Grid item xs={12} sm={6}>
-              <FormControl fullWidth>
+              <FormControl fullWidth size="small">
                 <InputLabel>Rôle</InputLabel>
                 <Select
                   value={form.role}
@@ -1030,7 +1443,31 @@ const UsersPage: React.FC = () => {
               </FormControl>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <FormControlLabel control={<Switch checked={form.is_active} onChange={(e) => setForm(p => ({ ...p, is_active: e.target.checked }))} color="primary" />} label="Compte actif" />
+              <Box
+                sx={{
+                  height: 40,
+                  px: 1.5,
+                  borderRadius: '8px',
+                  border: '1px solid #E5EBE7',
+                  bgcolor: form.is_active ? '#F1F8F3' : '#FAFAFA',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <Typography variant="body2" sx={{ fontWeight: 600, color: '#172B24' }}>
+                  Compte actif
+                </Typography>
+                <Switch
+                  size="small"
+                  checked={form.is_active}
+                  onChange={(e) => setForm(p => ({ ...p, is_active: e.target.checked }))}
+                  sx={{
+                    '& .MuiSwitch-switchBase.Mui-checked': { color: '#087A43' },
+                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#087A43' },
+                  }}
+                />
+              </Box>
             </Grid>
 
             {showGeoSection && (
@@ -1159,33 +1596,130 @@ const UsersPage: React.FC = () => {
 
           {showPermissions && Object.keys(modules).length > 0 && (
             <>
-              <Divider sx={{ my: 2 }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>Permissions</Typography>
-              {Object.entries(modules).map(([module, data]: [string, any]) => (
-                <Box key={module} sx={{ mb: 1.5, p: 1.5, bgcolor: '#F5F7F5', borderRadius: 2 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{data.label}</Typography>
-                    <Box sx={{ display: 'flex', gap: 0.5 }}>
-                      <Button size="small" onClick={() => handleSelectAll(module, data.actions, true)} sx={{ fontSize: '0.65rem', py: 0.25 }}>Tout</Button>
-                      <Button size="small" onClick={() => handleSelectAll(module, data.actions, false)} sx={{ fontSize: '0.65rem', py: 0.25 }}>Aucun</Button>
+              <Divider sx={{ my: 2.5, borderColor: '#E5EBE7' }} />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+                <ShieldCheck size={18} color="#087A43" />
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#172B24' }}>
+                  Permissions
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {Object.entries(modules).map(([module, data]: [string, any]) => (
+                  <Box
+                    key={module}
+                    sx={{
+                      px: 2,
+                      py: 1.25,
+                      bgcolor: '#FFFFFF',
+                      border: '1px solid #E5EBE7',
+                      borderRadius: '12px',
+                      transition: 'background-color 0.15s ease',
+                      '&:hover': { bgcolor: '#F9FCFA' },
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75, gap: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                        <Shield size={15} color="#087A43" />
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#172B24' }} noWrap>
+                          {data.label}
+                        </Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
+                        <Button
+                          size="small"
+                          onClick={() => handleSelectAll(module, data.actions, true)}
+                          sx={{ fontSize: '0.7rem', py: 0.2, px: 1, minWidth: 'auto', color: '#087A43', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#F1F8F3' } }}
+                        >
+                          Tout
+                        </Button>
+                        <Button
+                          size="small"
+                          onClick={() => handleSelectAll(module, data.actions, false)}
+                          sx={{ fontSize: '0.7rem', py: 0.2, px: 1, minWidth: 'auto', color: '#64748B', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#F1F5F9' } }}
+                        >
+                          Aucun
+                        </Button>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: { xs: 1, sm: 2 }, flexWrap: 'wrap' }}>
+                      {data.actions.map((action: string) => {
+                        const enabled = !!(form.permissions[module]?.[action])
+                        return (
+                          <FormControlLabel
+                            key={action}
+                            sx={{ mr: 0 }}
+                            control={
+                              <Switch
+                                size="small"
+                                checked={enabled}
+                                onChange={(e) => handlePermChange(module, action, e.target.checked)}
+                                sx={{
+                                  '& .MuiSwitch-switchBase.Mui-checked': { color: '#087A43' },
+                                  '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#087A43' },
+                                }}
+                              />
+                            }
+                            label={
+                              <Typography variant="caption" sx={{ color: enabled ? '#087A43' : '#64748B', fontWeight: enabled ? 600 : 500 }}>
+                                {action}
+                              </Typography>
+                            }
+                          />
+                        )
+                      })}
                     </Box>
                   </Box>
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                    {data.actions.map((action: string) => (
-                      <FormControlLabel key={action} control={
-                        <Switch size="small" checked={!!(form.permissions[module]?.[action])} onChange={(e) => handlePermChange(module, action, e.target.checked)} />
-                      } label={<Typography variant="caption">{action}</Typography>} />
-                    ))}
-                  </Box>
-                </Box>
-              ))}
+                ))}
+              </Box>
             </>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setDialog({ open: false, mode: 'create' })}>Annuler</Button>
-          <Button variant="contained" onClick={handleSubmit} sx={{ bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen } }}>
-            {dialog.mode === 'edit' ? 'Enregistrer' : 'Créer'}
+
+        {/* Sticky Footer */}
+        <DialogActions
+          sx={{
+            px: { xs: 2, sm: 3 },
+            py: 1.75,
+            borderTop: '1px solid #E5EBE7',
+            bgcolor: '#FFFFFF',
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: 1.25,
+            flexShrink: 0,
+          }}
+        >
+          <Button
+            variant="outlined"
+            onClick={() => setDialog({ open: false, mode: 'create' })}
+            sx={{
+              borderRadius: '10px',
+              borderColor: '#E5EBE7',
+              color: '#172B24',
+              bgcolor: '#FFFFFF',
+              textTransform: 'none',
+              fontWeight: 600,
+              px: 2.25,
+              '&:hover': { borderColor: '#CBD5E1', bgcolor: '#F8FAFC' },
+            }}
+          >
+            Annuler
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<UserPlus size={16} />}
+            onClick={handleSubmit}
+            sx={{
+              borderRadius: '10px',
+              bgcolor: '#087A43',
+              color: '#FFFFFF',
+              textTransform: 'none',
+              fontWeight: 600,
+              px: 2.5,
+              boxShadow: 'none',
+              '&:hover': { bgcolor: '#065F34', boxShadow: 'none' },
+            }}
+          >
+            {dialog.mode === 'edit' ? 'Enregistrer' : 'Créer le compte'}
           </Button>
         </DialogActions>
       </Dialog>

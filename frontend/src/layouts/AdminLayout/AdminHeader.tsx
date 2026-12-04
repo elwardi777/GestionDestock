@@ -89,6 +89,7 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
   const { enqueueSnackbar } = useSnackbar()
   const queryClient = useQueryClient()
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
+  const hoverTimerRef = React.useRef<number | null>(null)
   const [notifAnchor, setNotifAnchor] = useState<null | HTMLElement>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchFocused, setSearchFocused] = useState(false)
@@ -711,7 +712,23 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
           tabIndex={0}
           aria-haspopup="menu"
           aria-expanded={Boolean(anchorEl)}
-          onClick={(e) => setAnchorEl(e.currentTarget)}
+          onClick={(e) => {
+            if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current)
+            setAnchorEl(e.currentTarget)
+          }}
+          onMouseEnter={(e) => {
+            const target = e.currentTarget
+            if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current)
+            hoverTimerRef.current = window.setTimeout(() => {
+              setAnchorEl(target)
+            }, 220)
+          }}
+          onMouseLeave={() => {
+            if (hoverTimerRef.current) {
+              window.clearTimeout(hoverTimerRef.current)
+              hoverTimerRef.current = null
+            }
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault()
@@ -821,6 +838,7 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
           anchorEl={anchorEl}
           open={Boolean(anchorEl)}
           onClose={() => setAnchorEl(null)}
+          transitionDuration={260}
           TransitionComponent={Fade}
           transitionDuration={180}
           anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}

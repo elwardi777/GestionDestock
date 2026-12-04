@@ -11,6 +11,7 @@ import DeliveryLayout from './layouts/DeliveryLayout/DeliveryLayout'
 // Auth pages
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
+import { ClerkTestPage, ClerkProtectedTestPage } from './pages/auth/ClerkTestPage'
 
 // Client pages
 import HomePage from './pages/client/home/HomePage'
@@ -21,6 +22,7 @@ import CheckoutPage from './pages/client/checkout/CheckoutPage'
 import ClientProfilePage from './pages/client/profile/ClientProfilePage'
 import ClientFavorisPage from './pages/client/favorites/ClientFavorisPage'
 import ClientOrdersPage from './pages/client/orders/ClientOrdersPage'
+import ContactPage from './pages/client/contact/ContactPage'
 
 // Admin pages
 import AdminDashboard from './pages/admin/dashboard/AdminDashboard'
@@ -75,6 +77,8 @@ const App: React.FC = () => {
       {/* Auth */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/clerk-test" element={<ClerkTestPage />} />
+      <Route path="/clerk-test/protected" element={<ClerkProtectedTestPage />} />
 
       {/* Admin */}
       <Route path="/admin" element={
@@ -143,7 +147,12 @@ const App: React.FC = () => {
         } />
         <Route path="mes-commandes" element={
           <ProtectedRoute roles={['client']}>
-            <ClientOrdersPage />
+            <ClientProfilePage initialSection="orders" />
+          </ProtectedRoute>
+        } />
+        <Route path="mon-compte/commandes" element={
+          <ProtectedRoute roles={['client']}>
+            <ClientProfilePage initialSection="orders" />
           </ProtectedRoute>
         } />
         <Route path="favoris" element={
@@ -151,6 +160,7 @@ const App: React.FC = () => {
             <ClientFavorisPage />
           </ProtectedRoute>
         } />
+        <Route path="contact" element={<ContactPage />} />
       </Route>
       
       <Route path="*" element={<Navigate to="/" replace />} />

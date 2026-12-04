@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 import {
-  Alert,
   Box,
   Button,
   Chip,
@@ -10,10 +9,25 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  InputAdornment,
   TextField,
   Typography,
 } from '@mui/material'
-import { FolderTree, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  Apple,
+  Carrot,
+  Citrus,
+  ImagePlus,
+  Layers,
+  Leaf,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  ShoppingBasket,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { API_URL, categoriesApi } from '../../../services/api'
 import { COLORS } from '../../../theme/theme'
@@ -45,6 +59,16 @@ interface Props {
   onCategoriesChanged?: () => void
 }
 
+const getCategoryIcon = (slug?: string, name?: string) => {
+  const key = (slug || name || '').toLowerCase()
+  if (key.includes('legum')) return <Carrot size={19} color="#087D42" />
+  if (key.includes('exot')) return <Citrus size={19} color="#087D42" />
+  if (key.includes('fruit')) return <Apple size={19} color="#087D42" />
+  if (key.includes('herb')) return <Leaf size={19} color="#087D42" />
+  if (key.includes('panier')) return <ShoppingBasket size={19} color="#087D42" />
+  return <Layers size={19} color="#087D42" />
+}
+
 const CategoriesManagerDialog: React.FC<Props> = ({
   open,
   onClose,
@@ -58,6 +82,7 @@ const CategoriesManagerDialog: React.FC<Props> = ({
   const [editing, setEditing] = useState<CategoryItem | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CategoryItem | null>(null)
   const [saving, setSaving] = useState(false)
+  const [catSearch, setCatSearch] = useState('')
 
   const [form, setForm] = useState({
     name: '',
@@ -189,126 +214,297 @@ const CategoriesManagerDialog: React.FC<Props> = ({
 
   return (
     <>
-      <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
+      <Dialog
+        open={open}
+        onClose={onClose}
+        maxWidth={false}
+        PaperProps={{
+          sx: {
+            width: { xs: 'calc(100vw - 24px)', md: 720 },
+            maxWidth: 760,
+            maxHeight: '85vh',
+            m: { xs: 1.5, sm: 3 },
+            borderRadius: '16px',
+            bgcolor: '#FFFFFF',
+            border: '1px solid #E5EBE7',
+            boxShadow: '0 20px 50px rgba(6, 75, 45, 0.14)',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          },
+        }}
+      >
         <DialogTitle
           sx={{
+            px: { xs: 2, sm: 3 },
+            py: 2,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: 2,
-            borderBottom: `1px solid ${COLORS.border}`,
+            flexWrap: 'wrap',
+            gap: 1.5,
+            borderBottom: '1px solid #E5EBE7',
+            bgcolor: '#FFFFFF',
+            flexShrink: 0,
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-            <FolderTree size={20} color={COLORS.primaryGreen} />
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: COLORS.textPrimary }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '12px',
+                bgcolor: '#E8F5ED',
+                color: '#087D42',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Layers size={20} />
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#172B24', lineHeight: 1.25 }} noWrap>
                 Gestion des Catégories
               </Typography>
-              <Typography variant="caption" sx={{ color: COLORS.textSecondary }}>
+              <Typography variant="caption" sx={{ color: '#5F6B65' }}>
                 {categories.length} catégorie{categories.length > 1 ? 's' : ''} au total
               </Typography>
             </Box>
           </Box>
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<Plus size={16} />}
-            onClick={openCreate}
-            sx={{
-              bgcolor: COLORS.primaryGreen,
-              textTransform: 'none',
-              fontWeight: 600,
-              '&:hover': { bgcolor: COLORS.darkGreen },
-            }}
-          >
-            + Ajouter une catégorie
-          </Button>
+
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto' }}>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<Plus size={16} />}
+              onClick={openCreate}
+              sx={{
+                height: 36,
+                px: 1.75,
+                borderRadius: '10px',
+                bgcolor: '#087D42',
+                textTransform: 'none',
+                fontWeight: 600,
+                boxShadow: 'none',
+                '&:hover': { bgcolor: '#064B2D', boxShadow: 'none' },
+              }}
+            >
+              Ajouter une catégorie
+            </Button>
+            <IconButton
+              size="small"
+              onClick={onClose}
+              aria-label="Fermer"
+              sx={{
+                color: '#5F6B65',
+                borderRadius: '10px',
+                '&:hover': { bgcolor: '#E8F5ED', color: '#087D42' },
+              }}
+            >
+              <X size={18} />
+            </IconButton>
+          </Box>
         </DialogTitle>
 
-        <DialogContent sx={{ pt: '16px !important', minHeight: 300 }}>
+        <DialogContent
+          sx={{
+            p: { xs: 2, sm: 3 },
+            bgcolor: '#FFFFFF',
+            flex: '1 1 auto',
+            overflowY: 'auto',
+            minHeight: 280,
+          }}
+        >
+          <TextField
+            size="small"
+            placeholder="Rechercher une catégorie..."
+            value={catSearch}
+            onChange={(e) => setCatSearch(e.target.value)}
+            sx={{
+              mb: 2,
+              width: { xs: '100%', sm: 340 },
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '10px',
+                bgcolor: '#FFFFFF',
+                '& fieldset': { borderColor: '#E5EBE7' },
+              },
+            }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search size={16} color="#5F6B65" />
+                </InputAdornment>
+              ),
+            }}
+          />
+
           {isLoading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-              <CircularProgress size={32} sx={{ color: COLORS.primaryGreen }} />
+              <CircularProgress size={32} sx={{ color: '#087D42' }} />
             </Box>
           ) : isError ? (
-            <Alert severity="error">Impossible de charger les catégories.</Alert>
+            <Typography color="error" variant="body2">Impossible de charger les catégories.</Typography>
           ) : categories.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 6 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, color: COLORS.textPrimary }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#172B24' }}>
                 Aucune catégorie trouvée
               </Typography>
-              <Typography variant="body2" sx={{ color: COLORS.textSecondary, mt: 0.5 }}>
+              <Typography variant="body2" sx={{ color: '#5F6B65', mt: 0.5 }}>
                 Créez votre première catégorie pour organiser vos produits.
               </Typography>
             </Box>
           ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {categories.map((cat) => (
-                <Box
-                  key={cat.id}
-                  sx={{
-                    p: 2,
-                    borderRadius: 2,
-                    border: `1px solid ${COLORS.border}`,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 2,
-                    flexWrap: 'wrap',
-                    '&:hover': { borderColor: COLORS.primaryGreen },
-                  }}
-                >
-                  <Box sx={{ flex: 1, minWidth: 200 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: COLORS.textPrimary }}>
-                        {cat.name}
-                      </Typography>
-                      {cat.name_ar && (
-                        <Typography variant="body2" sx={{ color: COLORS.textSecondary }}>
-                          ({cat.name_ar})
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+              {categories
+                .filter((cat) => {
+                  const q = catSearch.trim().toLowerCase()
+                  if (!q) return true
+                  return cat.name.toLowerCase().includes(q) || (cat.name_ar || '').toLowerCase().includes(q)
+                })
+                .map((cat) => {
+                const count = getProductCount(cat)
+                return (
+                  <Box
+                    key={cat.id}
+                    sx={{
+                      px: { xs: 1.5, sm: 2 },
+                      py: 1.35,
+                      bgcolor: '#FFFFFF',
+                      borderRadius: '14px',
+                      border: '1px solid #E5EBE7',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 1.5,
+                      transition: 'border-color 0.16s ease, box-shadow 0.16s ease',
+                      '&:hover': {
+                        borderColor: '#087D42',
+                        boxShadow: '0 4px 12px rgba(6, 75, 45, 0.06)',
+                      },
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 180, flex: 1 }}>
+                      <Box
+                        sx={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: '12px',
+                          bgcolor: '#E8F5ED',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {getCategoryIcon(cat.slug, cat.name)}
+                      </Box>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#172B24', lineHeight: 1.25 }} noWrap>
+                          {cat.name}
                         </Typography>
-                      )}
+                        {cat.name_ar && (
+                          <Typography variant="caption" sx={{ color: '#5F6B65', display: 'block', lineHeight: 1.3 }} noWrap>
+                            {cat.name_ar}
+                          </Typography>
+                        )}
+                      </Box>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
                       <Chip
-                        label={`${getProductCount(cat)} produit${getProductCount(cat) > 1 ? 's' : ''}`}
+                        icon={<Package size={13} color="#475569" />}
+                        label={`${count} produit${count > 1 ? 's' : ''}`}
                         size="small"
-                        sx={{ height: 20, fontSize: '0.72rem', fontWeight: 600 }}
+                        variant="outlined"
+                        sx={{
+                          height: 26,
+                          borderColor: '#E5EBE7',
+                          bgcolor: '#FFFFFF',
+                          color: '#172B24',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                        }}
                       />
                       <Chip
+                        icon={
+                          <Box
+                            component="span"
+                            sx={{
+                              width: 7,
+                              height: 7,
+                              borderRadius: '50%',
+                              bgcolor: cat.is_active ? '#087D42' : '#94A3B8',
+                              ml: 0.75,
+                            }}
+                          />
+                        }
                         label={cat.is_active ? 'Active' : 'Inactive'}
                         size="small"
-                        color={cat.is_active ? 'success' : 'default'}
-                        sx={{ height: 20, fontSize: '0.72rem', fontWeight: 600 }}
+                        sx={{
+                          height: 26,
+                          bgcolor: cat.is_active ? '#E8F5ED' : '#F1F5F9',
+                          color: cat.is_active ? '#087D42' : '#64748B',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                        }}
                       />
                     </Box>
-                    {cat.description && (
-                      <Typography variant="caption" sx={{ color: COLORS.textSecondary, display: 'block', mt: 0.5 }}>
-                        {cat.description}
-                      </Typography>
-                    )}
-                  </Box>
 
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <IconButton size="small" onClick={() => openEdit(cat)} aria-label="Modifier">
-                      <Pencil size={16} />
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={() => setDeleteTarget(cat)}
-                      aria-label="Supprimer"
-                    >
-                      <Trash2 size={16} />
-                    </IconButton>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
+                      <IconButton
+                        size="small"
+                        onClick={() => openEdit(cat)}
+                        aria-label="Modifier"
+                        sx={{
+                          width: 34,
+                          height: 34,
+                          borderRadius: '10px',
+                          bgcolor: '#E8F5ED',
+                          color: '#087D42',
+                          '&:hover': { bgcolor: '#D5EEDF' },
+                        }}
+                      >
+                        <Pencil size={15} />
+                      </IconButton>
+                      <IconButton
+                        size="small"
+                        onClick={() => setDeleteTarget(cat)}
+                        aria-label="Supprimer"
+                        sx={{
+                          width: 34,
+                          height: 34,
+                          borderRadius: '10px',
+                          bgcolor: '#FDECEC',
+                          color: '#C62828',
+                          '&:hover': { bgcolor: '#FAD7D7' },
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </IconButton>
+                    </Box>
                   </Box>
-                </Box>
-              ))}
+                )
+              })}
             </Box>
           )}
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, py: 2, borderTop: `1px solid ${COLORS.border}` }}>
-          <Button onClick={onClose} sx={{ textTransform: 'none', color: COLORS.textSecondary }}>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.75, borderTop: '1px solid #E5EBE7', bgcolor: '#FFFFFF', flexShrink: 0 }}>
+          <Button
+            variant="outlined"
+            onClick={onClose}
+            sx={{
+              borderRadius: '10px',
+              borderColor: '#E5EBE7',
+              color: '#172B24',
+              textTransform: 'none',
+              fontWeight: 600,
+              '&:hover': { bgcolor: '#F6FAF7', borderColor: '#CBD5E1' },
+            }}
+          >
             Fermer
           </Button>
         </DialogActions>

@@ -1,24 +1,24 @@
-import React, { useState } from 'react'
+import React, { startTransition, useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AdminCategoriesPage from '../categories/AdminCategoriesPage'
 import {
-  Box, Typography, Card, CardContent, Grid, Button, Table, TableHead,
-  TableBody, TableRow, TableCell, TableContainer, Paper, IconButton,
+  Box, Typography, Grid, Button,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem,
-  Select, FormControl, InputLabel, Switch, FormControlLabel, Alert, Chip
+  Select, FormControl, InputLabel, Switch, FormControlLabel, Alert, CircularProgress
 } from '@mui/material'
-import { Plus, Pencil, Trash2, Image, Leaf, FolderTree } from 'lucide-react'
+import { Plus, Image, FolderTree } from 'lucide-react'
 import CategoriesManagerDialog from './CategoriesManagerDialog'
+import ProductsFilterToolbar, { ProductsFilterState } from './ProductsFilterToolbar'
+import ProductsTable from './ProductsTable'
 import ProductImageGalleryManager, {
   GalleryItem,
   resolveProductImgSrc,
 } from '../../../components/products/ProductImageGalleryManager'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
 import { productsApi, categoriesApi } from '../../../services/api'
 import { COLORS } from '../../../theme/theme'
 import { Product } from '../../../types'
-import StatusChip from '../../../components/common/StatusChip'
 import { useLiveSync } from '../../../ws'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
@@ -47,7 +47,20 @@ const AdminProductsPageContent: React.FC = () => {
   const [form, setForm] = useState({ ...DEFAULT_FORM })
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([])
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [filters, setFilters] = useState<ProductsFilterState>({
+    categoryId: '',
+    stockStatus: '',
+    visibility: '',
+  })
   const [categoriesOpen, setCategoriesOpen] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim())
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [search])
 
   const { data: rawCategories, isLoading: categoriesLoading, isError: categoriesError } = useQuery({
     queryKey: ['all-categories'],
@@ -84,15 +97,58 @@ const AdminProductsPageContent: React.FC = () => {
     return FALLBACK_CATEGORIES
   }, [rawCategories])
 
-  const { data: productsData, isLoading, refetch: refetchProducts } = useQuery({
-    queryKey: ['admin-products', search],
-    queryFn: () => productsApi.list({ search: search || undefined, limit: 100 }).then(r => r.data),
+  const {
+    data: productsData,
+    isLoading,
+    isFetching,
+    isError: productsError,
+    refetch: refetchProducts,
+  } = useQuery({
+    queryKey: ['admin-products', debouncedSearch],
+    queryFn: () => productsApi.list({ search: debouncedSearch || undefined, limit: 500 }).then(r => r.data),
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
+    retry: 2,
   })
+
+  const productsList: Product[] = React.useMemo(() => {
+    if (Array.isArray(productsData?.products)) return productsData.products
+    if (Array.isArray(productsData)) return productsData as Product[]
+    return []
+  }, [productsData])
+
+  const totalProducts = typeof productsData?.total === 'number'
+    ? productsData.total
+    : productsList.length
+
+  const filteredProducts = React.useMemo(() => {
+    const list: Product[] = productsList
+    return list.filter((product) => {
+      if (filters.categoryId && String(product.category_id) !== filters.categoryId) {
+        return false
+      }
+      if (filters.stockStatus && product.stock_status !== filters.stockStatus) {
+        return false
+      }
+      if (filters.visibility === 'visible' && !product.is_visible) {
+        return false
+      }
+      if (filters.visibility === 'hidden' && product.is_visible) {
+        return false
+      }
+      return true
+    })
+  }, [productsList, filters])
+
+  const handleResetFilters = useCallback(() => {
+    setSearch('')
+    setDebouncedSearch('')
+    setFilters({ categoryId: '', stockStatus: '', visibility: '' })
+  }, [])
 
   useLiveSync(['products', 'stock'], () => {
     queryClient.invalidateQueries({ queryKey: ['admin-products'] })
     queryClient.invalidateQueries({ queryKey: ['all-categories'] })
-    refetchProducts()
   })
 
   const createMutation = useMutation({
@@ -131,42 +187,47 @@ const AdminProductsPageContent: React.FC = () => {
   }
 
   const openEdit = (product: Product) => {
-    setForm({
-      name_fr: product.name_fr,
-      name_ar: product.name_ar || '',
-      description: product.description || '',
-      category_id: product.category_id,
-      purchase_price: String(product.purchase_price),
-      selling_price: String(product.selling_price),
-      unit: 'kg',
-      kg_per_unit: product.kg_per_unit ? String(product.kg_per_unit) : '',
-      quantity: String(product.quantity),
-      stock_threshold: String(product.stock_threshold),
-      is_active: product.is_active,
-      is_visible: product.is_visible,
-    })
-    const existingGallery: GalleryItem[] =
-      product.images && product.images.length > 0
-        ? product.images.map((img, idx) => ({
-            id: `existing_${idx}_${img.url}`,
-            url: img.url,
-            preview: resolveProductImgSrc(img.url),
-            isPrimary: img.isPrimary,
-            order: img.order ?? idx,
-          }))
-        : product.image_url
-        ? [
-            {
-              id: `existing_0_${product.image_url}`,
-              url: product.image_url,
-              preview: resolveProductImgSrc(product.image_url),
-              isPrimary: true,
-              order: 0,
-            },
-          ]
-        : []
-    setGalleryItems(existingGallery)
     setDialog({ open: true, product })
+
+    startTransition(() => {
+      setForm({
+        name_fr: product.name_fr,
+        name_ar: product.name_ar || '',
+        description: product.description || '',
+        category_id: product.category_id,
+        purchase_price: String(product.purchase_price),
+        selling_price: String(product.selling_price),
+        unit: 'kg',
+        kg_per_unit: product.kg_per_unit ? String(product.kg_per_unit) : '',
+        quantity: String(product.quantity),
+        stock_threshold: String(product.stock_threshold),
+        is_active: product.is_active,
+        is_visible: product.is_visible,
+      })
+
+      const existingGallery: GalleryItem[] =
+        product.images && product.images.length > 0
+          ? product.images.map((img, idx) => ({
+              id: `existing_${idx}_${img.url}`,
+              url: img.url,
+              preview: resolveProductImgSrc(img.url),
+              isPrimary: img.isPrimary,
+              order: img.order ?? idx,
+            }))
+          : product.image_url
+          ? [
+              {
+                id: `existing_0_${product.image_url}`,
+                url: product.image_url,
+                preview: resolveProductImgSrc(product.image_url),
+                isPrimary: true,
+                order: 0,
+              },
+            ]
+          : []
+
+      setGalleryItems(existingGallery)
+    })
   }
 
   const handleSubmit = () => {
@@ -203,7 +264,7 @@ const AdminProductsPageContent: React.FC = () => {
             Catalogue des Produits
           </Typography>
           <Typography variant="body2" sx={{ color: COLORS.textSecondary }}>
-            {productsData?.total || 0} produits au total
+            {isLoading ? 'Chargement des produits...' : `${totalProducts} produits au total`}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
@@ -228,87 +289,41 @@ const AdminProductsPageContent: React.FC = () => {
         </Box>
       </Box>
 
-      <Card sx={{ mb: 2 }}>
-        <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-          <TextField size="small" placeholder="Rechercher un produit..." value={search}
-            onChange={(e) => setSearch(e.target.value)} sx={{ width: { xs: '100%', sm: 280 } }} />
-        </CardContent>
-      </Card>
+      <ProductsFilterToolbar
+        search={search}
+        onSearchChange={setSearch}
+        filters={filters}
+        onFiltersChange={setFilters}
+        onResetFilters={handleResetFilters}
+        categories={categories}
+        totalCount={productsList.length}
+        filteredCount={filteredProducts.length}
+      />
 
-      <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Produit</TableCell>
-              <TableCell>Catégorie</TableCell>
-              <TableCell align="right">Prix Achat</TableCell>
-              <TableCell align="right">Prix Vente</TableCell>
-              <TableCell align="right">Stock</TableCell>
-              <TableCell align="center">Statut</TableCell>
-              <TableCell align="center">Visible</TableCell>
-              <TableCell align="center">Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {(productsData?.products || []).map((product: Product) => (
-              <TableRow key={product.id} hover>
-                <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{
-                      width: 44, height: 44, borderRadius: 2, bgcolor: COLORS.lightGreen,
-                      overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}>
-                      {product.image_url ? (
-                        <img src={`${API_URL}${product.image_url}`} alt={product.name_fr}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : <Leaf size={20} color={COLORS.primaryGreen} />}
-                    </Box>
-                    <Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{product.name_fr}</Typography>
-                      {product.name_ar && (
-                        <Typography variant="caption" sx={{ color: COLORS.textSecondary }}>{product.name_ar}</Typography>
-                      )}
-                    </Box>
-                  </Box>
-                </TableCell>
-                <TableCell><Typography variant="body2">{product.category_name || '—'}</Typography></TableCell>
-                <TableCell align="right"><Typography variant="body2">{product.purchase_price} DH</Typography></TableCell>
-                <TableCell align="right">
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: COLORS.primaryGreen }}>
-                    {product.selling_price} DH / kg
-                  </Typography>
-                </TableCell>
-                <TableCell align="right">
-                  <Box><Typography variant="body2">{Number(product.quantity).toFixed(2)} kg</Typography>{Number(product.kg_per_unit || 0) > 0 && <Typography variant="caption" color="text.secondary">{(Number(product.quantity) / Number(product.kg_per_unit)).toFixed(2)} caisses</Typography>}</Box>
-                </TableCell>
-                <TableCell align="center"><StatusChip status={product.stock_status} /></TableCell>
-                <TableCell align="center">
-                  <Chip label={product.is_visible ? 'Oui' : 'Non'} size="small"
-                    color={product.is_visible ? 'success' : 'default'} />
-                </TableCell>
-                <TableCell align="center">
-                  <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>
-                    <IconButton size="small" onClick={() => openEdit(product)} sx={{ color: COLORS.primaryGreen }}>
-                      <Pencil size={15} />
-                    </IconButton>
-                    <IconButton size="small" color="error"
-                      onClick={() => { if (window.confirm('Supprimer ce produit?')) deleteMutation.mutate(product.id) }}>
-                      <Trash2 size={15} />
-                    </IconButton>
-                  </Box>
-                </TableCell>
-              </TableRow>
-            ))}
-            {(!productsData?.products || productsData.products.length === 0) && !isLoading && (
-              <TableRow>
-                <TableCell colSpan={8} align="center" sx={{ py: 4, color: COLORS.textSecondary }}>
-                  Aucun produit trouvé
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      {productsError && (
+        <Alert
+          severity="error"
+          sx={{ mb: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => refetchProducts()}>
+              Réessayer
+            </Button>
+          }
+        >
+          Impossible de charger les produits. Vérifiez la connexion API puis réessayez.
+        </Alert>
+      )}
+
+      <ProductsTable
+        products={filteredProducts}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        apiUrl={API_URL}
+        onEdit={openEdit}
+        onDelete={(product) => {
+          if (window.confirm('Supprimer ce produit?')) deleteMutation.mutate(product.id)
+        }}
+      />
 
       {/* Product Dialog */}
       <Dialog open={dialog.open} onClose={() => setDialog({ open: false })} maxWidth="md" fullWidth>

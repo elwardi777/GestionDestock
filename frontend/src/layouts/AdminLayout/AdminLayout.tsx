@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { Box } from '@mui/material'
+import { Box, useMediaQuery, useTheme } from '@mui/material'
 import AdminSidebar from './AdminSidebar'
 import AdminHeader from './AdminHeader'
 import { PageTransition } from '../../components/common/Motion'
@@ -9,12 +9,19 @@ const SIDEBAR_WIDTH = 264
 const SIDEBAR_WIDTH_COLLAPSED = 80
 
 const AdminLayout: React.FC = () => {
+  const theme = useTheme()
+  const isTablet = useMediaQuery(theme.breakpoints.between('md', 'lg'))
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(isTablet)
   const { pathname } = useLocation()
 
-  // Scroll to top cleanly when navigating between admin modules
   useEffect(() => {
+    setCollapsed(isTablet)
+  }, [isTablet])
+
+  // Scroll to top cleanly and close mobile drawer when navigating between admin modules
+  useEffect(() => {
+    setMobileOpen(false)
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
   }, [pathname])
 

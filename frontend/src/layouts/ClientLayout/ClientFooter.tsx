@@ -94,7 +94,7 @@ const ClientFooter: React.FC = () => (
           Aide &amp; Support
         </Typography>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.1 }}>
-          <Box component={Link} to="/profil" sx={linkSx}>Nous contacter</Box>
+          <Box component={Link} to="/contact" sx={linkSx}>Nous contacter</Box>
           <Box component={Link} to="/produits" sx={linkSx}>FAQ</Box>
           <Box component={Link} to="/mes-commandes" sx={linkSx}>Suivre ma commande</Box>
         </Box>

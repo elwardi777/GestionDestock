@@ -87,6 +87,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
   const queryClient = useQueryClient()
 
   const [search, setSearch] = useState('')
+  const [needQtyDrafts, setNeedQtyDrafts] = useState<Record<number, string>>({})
   const [categoryFilter, setCategoryFilter] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState('')
   const [sortBy, setSortBy] = useState<'name_asc' | 'stock_desc' | 'stock_asc' | 'price_asc'>('name_asc')
@@ -459,12 +460,32 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                     {(client.needs || []).map((need: ClientNeed) => {
                       const statusCfg = NEED_STATUS_CONFIG[need.status] || { label: need.status, color: 'default' as const }
                       const unitLabel = need.unit || 'kg'
+                      const matchedProduct = products.find((p) =>
+                        (need as any).product_id ? p.id === (need as any).product_id : p.name === need.produit
+                      )
+                      const kgPerUnit = Number(
+                        (need as any).kg_per_unit_snapshot || (matchedProduct as any)?.kg_per_unit || 0
+                      )
+                      const draftVal = needQtyDrafts[need.id]
+                      const currentQty =
+                        draftVal !== undefined && !isNaN(parseFloat(draftVal))
+                          ? parseFloat(draftVal)
+                          : Number(need.quantite_kg || 0)
+                      const requestedUnit = ((need as any).unit_requested || need.unit || 'kg').toLowerCase()
+                      const showBoxEquivalent = requestedUnit === 'caisse' && kgPerUnit > 0
+                      const equivalentBoxes = showBoxEquivalent ? currentQty / kgPerUnit : 0
+                      const boxLabel = equivalentBoxes === 1 ? 'caisse' : 'caisses'
                       return (
                         <TableRow key={need.id} hover>
                           <TableCell>
                             <Typography variant="body2" sx={{ fontWeight: 600, color: '#192B21' }}>
                               {need.produit}
                             </Typography>
+                            {showBoxEquivalent && (
+                              <Typography variant="caption" sx={{ color: '#78847C', display: 'block', mt: 0.25 }}>
+                                Équivalent : {equivalentBoxes.toFixed(2)} {boxLabel}
+                              </Typography>
+                            )}
                           </TableCell>
                           <TableCell align="right">
                             <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
@@ -473,6 +494,9 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                                 type="number"
                                 defaultValue={need.quantite_kg}
                                 inputProps={{ min: 0.1, step: 'any', style: { textAlign: 'right', width: 65 } }}
+                                onChange={(e) =>
+                                  setNeedQtyDrafts((prev) => ({ ...prev, [need.id]: e.target.value }))
+                                }
                                 onBlur={(e) => {
                                   const nextQty = parseFloat(e.target.value)
                                   if (!isNaN(nextQty) && nextQty > 0 && nextQty !== need.quantite_kg) {
