@@ -840,7 +840,6 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
           onClose={() => setAnchorEl(null)}
           transitionDuration={260}
           TransitionComponent={Fade}
-          transitionDuration={180}
           anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
           transformOrigin={{ vertical: 'top', horizontal: 'right' }}
           slotProps={{

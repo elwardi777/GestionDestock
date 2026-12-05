@@ -155,6 +155,8 @@ export interface ClientNeed {
   produit: string
   quantite_kg: number
   unit?: string
+  unit_requested?: string
+  kg_per_unit_snapshot?: number | null
   image_url?: string | null
   selling_price?: number | null
   status: ClientNeedStatus | string

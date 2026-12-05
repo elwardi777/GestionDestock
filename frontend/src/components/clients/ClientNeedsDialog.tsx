@@ -87,7 +87,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
   const queryClient = useQueryClient()
 
   const [search, setSearch] = useState('')
-  const [needQtyDrafts, setNeedQtyDrafts] = useState<Record<number, string>>({})
+  const [needQtyDrafts, setNeedQtyDrafts] = useState<Record<string, string>>({})
   const [categoryFilter, setCategoryFilter] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState('')
   const [sortBy, setSortBy] = useState<'name_asc' | 'stock_desc' | 'stock_asc' | 'price_asc'>('name_asc')
@@ -460,18 +460,16 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                     {(client.needs || []).map((need: ClientNeed) => {
                       const statusCfg = NEED_STATUS_CONFIG[need.status] || { label: need.status, color: 'default' as const }
                       const unitLabel = need.unit || 'kg'
-                      const matchedProduct = products.find((p) =>
-                        (need as any).product_id ? p.id === (need as any).product_id : p.name === need.produit
+                      const matchedProduct = products.find((product) =>
+                        need.product_id ? product.id === need.product_id : product.name_fr === need.produit
                       )
-                      const kgPerUnit = Number(
-                        (need as any).kg_per_unit_snapshot || (matchedProduct as any)?.kg_per_unit || 0
-                      )
+                      const kgPerUnit = Number(need.kg_per_unit_snapshot || matchedProduct?.kg_per_unit || 0)
                       const draftVal = needQtyDrafts[need.id]
                       const currentQty =
                         draftVal !== undefined && !isNaN(parseFloat(draftVal))
                           ? parseFloat(draftVal)
                           : Number(need.quantite_kg || 0)
-                      const requestedUnit = ((need as any).unit_requested || need.unit || 'kg').toLowerCase()
+                      const requestedUnit = (need.unit_requested || need.unit || 'kg').toLowerCase()
                       const showBoxEquivalent = requestedUnit === 'caisse' && kgPerUnit > 0
                       const equivalentBoxes = showBoxEquivalent ? currentQty / kgPerUnit : 0
                       const boxLabel = equivalentBoxes === 1 ? 'caisse' : 'caisses'

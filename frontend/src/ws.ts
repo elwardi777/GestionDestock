@@ -261,9 +261,6 @@ export const TOPIC_QUERY_KEYS: Record<string, string[][]> = {
     ['finance-chart'],
     ['top-products'],
   ],
-  settings: [
-    ['settings'],
-  ],
 }
 
 /**

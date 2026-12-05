@@ -3,9 +3,9 @@ import {
     Alert, Autocomplete, Box, Typography, Card, CardContent, Button, Table, TableHead, TableBody,
     TableRow, TableCell, TableContainer, Paper, Chip, Avatar,
     Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem,
-    Select, FormControl, InputLabel, Grid, InputAdornment
+    Select, FormControl, InputLabel, Grid, InputAdornment, IconButton, Menu
 } from '@mui/material'
-import { Plus, Search, Store, ClipboardList } from 'lucide-react'
+import { Plus, Search, Store, ClipboardList, MoreHorizontal, Eye, ChevronDown, ChevronUp } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
 import { clientsApi } from '../../../services/api'
@@ -22,6 +22,11 @@ const ACTIVITY_TYPES = [
     { value: 'hotel', label: 'Hôtel' },
     { value: 'autre', label: 'Autre' },
 ]
+
+const UI_COLORS = {
+    primary: '#087A3D', darkGreen: '#064E32', lightGreen: '#E8F5EC', bg: '#F7F9F8',
+    white: '#FFFFFF', textPrimary: '#172B24', textSecondary: '#718078', border: '#E5EBE7',
+}
 
 const DEFAULT_CLIENT_FORM = {
     name: '',
@@ -43,8 +48,10 @@ const ClientsPage: React.FC = () => {
     const [createOpen, setCreateOpen] = useState(false)
     const [clientForm, setClientForm] = useState({ ...DEFAULT_CLIENT_FORM, quartier: '' })
     const [selectedClientId, setSelectedClientId] = useState<string | null>(null)
+    const [actionMenu, setActionMenu] = useState<{ anchorEl: HTMLElement | null; client: CommercialClient | null }>({ anchorEl: null, client: null })
+    const [expandedClientIds, setExpandedClientIds] = useState<Set<string>>(() => new Set())
 
-    const { data: clientsData, isLoading, refetch } = useQuery({
+    const { data: clientsData, isLoading, isError, refetch } = useQuery({
         queryKey: ['clients', search, activityFilter, commercialFilter],
         queryFn: () =>
             clientsApi
@@ -203,14 +210,32 @@ const ClientsPage: React.FC = () => {
     const getActivityLabel = (val: string) =>
         ACTIVITY_TYPES.find((a) => a.value === val)?.label || val
 
+    const handleOpenActionMenu = (event: React.MouseEvent<HTMLElement>, client: CommercialClient) => {
+        event.stopPropagation()
+        setActionMenu({ anchorEl: event.currentTarget, client })
+    }
+    const handleCloseActionMenu = () => setActionMenu({ anchorEl: null, client: null })
+    const openClientNeeds = (client: CommercialClient) => {
+        setSelectedClientId(client.id)
+        handleCloseActionMenu()
+    }
+    const toggleClientExpanded = (clientId: string) => {
+        setExpandedClientIds((previous) => {
+            const next = new Set(previous)
+            if (next.has(clientId)) next.delete(clientId)
+            else next.add(clientId)
+            return next
+        })
+    }
+
     return (
-        <Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
+        <Box sx={{ bgcolor: UI_COLORS.bg, minHeight: '100%', width: '100%', minWidth: 0 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, mb: 3, gap: 2 }}>
                 <Box>
-                    <Typography variant="h4" sx={{ fontWeight: 700, color: COLORS.textPrimary }}>
+                    <Typography variant="h4" sx={{ fontWeight: 700, color: UI_COLORS.textPrimary, fontSize: { xs: '1.5rem', sm: '1.75rem' }, letterSpacing: '-0.02em' }}>
                         Clients & Besoins
                     </Typography>
-                    <Typography variant="body2" sx={{ color: COLORS.textSecondary }}>
+                    <Typography variant="body2" sx={{ color: UI_COLORS.textSecondary, mt: 0.25 }}>
                         Gérez vos clients professionnels et leurs besoins quotidiens en produits frais
                     </Typography>
                 </Box>
@@ -219,7 +244,7 @@ const ClientsPage: React.FC = () => {
                     startIcon={<Plus size={16} />}
                     onClick={openCreateModal}
                     disabled={hasNoAssignedQuartier}
-                    sx={{ bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen } }}
+                    sx={{ width: { xs: '100%', sm: 'auto' }, height: { xs: 46, sm: 'auto' }, bgcolor: UI_COLORS.primary, color: UI_COLORS.white, borderRadius: { xs: '14px', sm: '10px' }, px: 2.25, py: { xs: 0, sm: 1 }, textTransform: 'none', fontWeight: 600, fontSize: '0.875rem', boxShadow: { xs: '0 2px 8px rgba(8, 122, 61, 0.2)', sm: 'none' }, '&:hover': { bgcolor: UI_COLORS.darkGreen } }}
                 >
                     Ajouter un client
                 </Button>
@@ -231,9 +256,8 @@ const ClientsPage: React.FC = () => {
                 </Alert>
             )}
 
-            <Card sx={{ mb: 2 }}>
-                <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-                    <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Card elevation={0} sx={{ mb: 2.5, bgcolor: UI_COLORS.white, border: `1px solid ${UI_COLORS.border}`, borderRadius: '14px', boxShadow: '0 1px 3px rgba(16, 24, 40, 0.04)' }}>
+                <CardContent sx={{ p: 2, '&:last-child': { pb: 2 }, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, gap: 1.5 }}>
                         <TextField
                             size="small"
                             placeholder="Rechercher un client, téléphone, adresse..."
@@ -246,15 +270,19 @@ const ClientsPage: React.FC = () => {
                                     </InputAdornment>
                                 ),
                             }}
-                            sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 240 }, flex: { sm: 1 } }}
+                            fullWidth
+                            sx={{ flex: 1, minWidth: 0, '& .MuiOutlinedInput-root': { height: 40, borderRadius: '10px', bgcolor: UI_COLORS.bg, '& fieldset': { borderColor: UI_COLORS.border }, '&:hover fieldset': { borderColor: '#CBD5CE' }, '&.Mui-focused fieldset': { borderColor: UI_COLORS.primary } } }}
                         />
+                        <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1, width: { xs: '100%', sm: 'auto' }, flex: { sm: 1 }, minWidth: 0 }}>
                         {!isOwnOnlyCommercial && commercials.length > 0 && (
-                            <FormControl size="small" sx={{ width: { xs: '100%', sm: 220 } }}>
-                                <InputLabel>Commercial</InputLabel>
+                            <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
                                 <Select
+                                    displayEmpty
                                     value={commercialFilter}
                                     onChange={(e) => setCommercialFilter(e.target.value)}
-                                    label="Commercial"
+                                    renderValue={(value) => value ? commercials.find((c) => c.id === value)?.full_name || 'Commercial' : 'Commercial'}
+                                    inputProps={{ 'aria-label': 'Filtrer par commercial' }}
+                                    sx={{ width: '100%', height: 40, borderRadius: '10px', bgcolor: UI_COLORS.bg, '& .MuiSelect-select': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, '& fieldset': { borderColor: UI_COLORS.border }, '&:hover fieldset': { borderColor: '#CBD5CE' }, '&.Mui-focused fieldset': { borderColor: UI_COLORS.primary } }}
                                 >
                                     <MenuItem value="">Tous les commerciaux</MenuItem>
                                     {commercials.map((c) => (
@@ -265,12 +293,13 @@ const ClientsPage: React.FC = () => {
                                 </Select>
                             </FormControl>
                         )}
-                        <FormControl size="small" sx={{ minWidth: 180 }}>
+                            <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
                             <InputLabel>Activité</InputLabel>
                             <Select
                                 value={activityFilter}
                                 onChange={(e) => setActivityFilter(e.target.value)}
                                 label="Activité"
+                                sx={{ width: '100%', height: 40, borderRadius: '10px', bgcolor: UI_COLORS.bg, '& .MuiSelect-select': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, '& fieldset': { borderColor: UI_COLORS.border }, '&:hover fieldset': { borderColor: '#CBD5CE' }, '&.Mui-focused fieldset': { borderColor: UI_COLORS.primary } }}
                             >
                                 <MenuItem value="">Toutes</MenuItem>
                                 {ACTIVITY_TYPES.map((a) => (
@@ -280,26 +309,37 @@ const ClientsPage: React.FC = () => {
                                 ))}
                             </Select>
                         </FormControl>
-                    </Box>
+                        </Box>
                 </CardContent>
             </Card>
 
-            <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
-                <Table>
+            {isError && <Alert severity="error" sx={{ mb: 2 }}>Impossible de charger les clients. Réessayez dans quelques instants.</Alert>}
+            <TableContainer component={Paper} elevation={0} sx={{ bgcolor: UI_COLORS.white, border: `1px solid ${UI_COLORS.border}`, borderRadius: '14px', boxShadow: '0 1px 3px rgba(16, 24, 40, 0.04)', width: '100%', overflow: 'hidden', display: { xs: 'none', lg: 'block' } }}>
+                <Table sx={{ width: '100%', minWidth: 0, tableLayout: 'fixed', '& .MuiTableCell-root': { px: 1.5, py: 1.75, borderBottom: `1px solid ${UI_COLORS.border}`, verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, '& .MuiTableCell-head': { bgcolor: UI_COLORS.bg, color: UI_COLORS.textSecondary, fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.035em', py: 1.5 } }}>
+                    <colgroup>
+                        <col style={{ width: isOwnOnlyCommercial ? '16%' : '14%' }} />
+                        <col style={{ width: isOwnOnlyCommercial ? '12%' : '11%' }} />
+                        <col style={{ width: isOwnOnlyCommercial ? '16%' : '14%' }} />
+                        {!isOwnOnlyCommercial && <col style={{ width: '12%' }} />}
+                        <col style={{ width: isOwnOnlyCommercial ? '14%' : '11%' }} />
+                        <col style={{ width: isOwnOnlyCommercial ? '17%' : '16%' }} />
+                        <col style={{ width: '15%' }} />
+                        <col style={{ width: isOwnOnlyCommercial ? '10%' : '7%' }} />
+                    </colgroup>
                     <TableHead>
                         <TableRow>
                             <TableCell>Client</TableCell>
                             <TableCell>Activité</TableCell>
-                            <TableCell>Quartier</TableCell>
+                            <TableCell>Quartier / Ville</TableCell>
                             {!isOwnOnlyCommercial && <TableCell>Commercial</TableCell>}
                             <TableCell>Téléphone</TableCell>
                             <TableCell>Adresse</TableCell>
                             <TableCell align="center">Besoins en attente</TableCell>
-                            <TableCell align="center">Actions</TableCell>
+                            <TableCell align="right">Actions</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {clients.map((client: any) => {
+                        {clients.map((client) => {
                             const needs = client.needs || []
                             const pendingCount = needs.filter((n: ClientNeed) => n.status === 'EN_ATTENTE_ACHAT').length
                             const pendingKg = needs
@@ -310,15 +350,15 @@ const ClientsPage: React.FC = () => {
                                 <TableRow
                                     key={client.id}
                                     hover
-                                    sx={{ cursor: 'pointer' }}
+                                    sx={{ cursor: 'pointer', '&:last-child td': { borderBottom: 0 }, '&:hover': { bgcolor: '#FAFBFB' } }}
                                     onClick={() => setSelectedClientId(client.id)}
                                 >
                                     <TableCell>
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                            <Avatar sx={{ bgcolor: COLORS.lightGreen, color: COLORS.darkGreen, width: 38, height: 38 }}>
+                                            <Avatar sx={{ bgcolor: UI_COLORS.lightGreen, color: UI_COLORS.primary, width: 38, height: 38, flexShrink: 0 }}>
                                                 <Store size={18} />
                                             </Avatar>
-                                            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                                            <Typography variant="body2" sx={{ fontWeight: 600, color: UI_COLORS.textPrimary, lineHeight: 1.3 }}>
                                                 {client.name}
                                             </Typography>
                                         </Box>
@@ -327,7 +367,7 @@ const ClientsPage: React.FC = () => {
                                         <Chip
                                             label={getActivityLabel(client.activity_type)}
                                             size="small"
-                                            sx={{ bgcolor: '#e8f5e9', color: COLORS.darkGreen, fontWeight: 600 }}
+                                            sx={{ bgcolor: UI_COLORS.lightGreen, color: UI_COLORS.primary, fontWeight: 600, fontSize: '0.75rem', height: 24, borderRadius: '8px' }}
                                         />
                                     </TableCell>
                                     <TableCell>
@@ -367,16 +407,8 @@ const ClientsPage: React.FC = () => {
                                             <Chip label={`${needs.length} besoin${needs.length !== 1 ? 's' : ''}`} size="small" />
                                         )}
                                     </TableCell>
-                                    <TableCell align="center" onClick={(e) => e.stopPropagation()}>
-                                        <Button
-                                            size="small"
-                                            variant="outlined"
-                                            startIcon={<ClipboardList size={15} />}
-                                            onClick={() => setSelectedClientId(client.id)}
-                                            sx={{ borderColor: COLORS.primaryGreen, color: COLORS.primaryGreen }}
-                                        >
-                                            Besoins ({needs.length})
-                                        </Button>
+                                    <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                                        <IconButton size="small" onClick={(e) => handleOpenActionMenu(e, client)} aria-label={`Actions pour ${client.name}`} sx={{ color: UI_COLORS.textSecondary, borderRadius: '8px', '&:hover': { bgcolor: UI_COLORS.bg, color: UI_COLORS.textPrimary } }}><MoreHorizontal size={18} /></IconButton>
                                     </TableCell>
                                 </TableRow>
                             )
@@ -391,6 +423,60 @@ const ClientsPage: React.FC = () => {
                     </TableBody>
                 </Table>
             </TableContainer>
+
+            <Box sx={{ display: { xs: 'flex', lg: 'none' }, flexDirection: 'column', gap: 1.25, width: '100%', minWidth: 0 }}>
+                {!isLoading && clients.length === 0 ? (
+                    <Card elevation={0} sx={{ bgcolor: UI_COLORS.white, border: `1px solid ${UI_COLORS.border}`, borderRadius: '14px' }}>
+                        <CardContent sx={{ py: 4, textAlign: 'center', color: UI_COLORS.textSecondary }}>Aucun client enregistré. Cliquez sur « Ajouter un client » pour commencer.</CardContent>
+                    </Card>
+                ) : clients.map((client) => {
+                    const needs = client.needs || []
+                    const pendingNeeds = needs.filter((n: ClientNeed) => n.status === 'EN_ATTENTE_ACHAT')
+                    const pendingKg = pendingNeeds.reduce((sum: number, n: ClientNeed) => sum + (n.quantite_kg || 0), 0)
+                    const isExpanded = expandedClientIds.has(client.id)
+                    return (
+                        <Card key={client.id} elevation={0} sx={{ bgcolor: UI_COLORS.white, border: `1px solid ${UI_COLORS.border}`, borderRadius: '14px', boxShadow: '0 1px 3px rgba(16, 24, 40, 0.04)', width: '100%', minWidth: 0 }}>
+                            <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+                                        <Avatar sx={{ bgcolor: UI_COLORS.lightGreen, color: UI_COLORS.primary, width: 36, height: 36, flexShrink: 0 }}><Store size={17} /></Avatar>
+                                        <Typography variant="body2" sx={{ fontWeight: 600, color: UI_COLORS.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{client.name}</Typography>
+                                    </Box>
+                                    <IconButton size="small" aria-label={`Actions pour ${client.name}`} onClick={(e) => handleOpenActionMenu(e, client)} sx={{ color: UI_COLORS.textSecondary, flexShrink: 0 }}><MoreHorizontal size={18} /></IconButton>
+                                </Box>
+                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', mt: 1.25, mb: 1 }}>
+                                    <Chip label={getActivityLabel(client.activity_type)} size="small" sx={{ bgcolor: UI_COLORS.lightGreen, color: UI_COLORS.primary, fontWeight: 600, fontSize: '0.75rem', height: 24, borderRadius: '8px' }} />
+                                </Box>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, pt: 1, borderTop: `1px solid ${UI_COLORS.border}` }}>
+                                    <Typography variant="caption" sx={{ color: UI_COLORS.textSecondary }}>Besoins en attente</Typography>
+                                    <Typography variant="caption" sx={{ color: UI_COLORS.primary, fontWeight: 700, textAlign: 'right' }}>{pendingNeeds.length} produit{pendingNeeds.length !== 1 ? 's' : ''} · {pendingKg} kg</Typography>
+                                </Box>
+                                {isExpanded && (
+                                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, mt: 1.25, pt: 1.25, borderTop: `1px solid ${UI_COLORS.border}` }}>
+                                        <Box sx={{ minWidth: 0 }}><Typography variant="caption" sx={{ color: UI_COLORS.textSecondary, display: 'block' }}>Quartier / Ville</Typography><Typography variant="body2" sx={{ color: UI_COLORS.textPrimary, overflowWrap: 'anywhere' }}>{[client.quartier, client.city].filter(Boolean).join(', ') || '—'}</Typography></Box>
+                                        {!isOwnOnlyCommercial && <Box sx={{ minWidth: 0 }}><Typography variant="caption" sx={{ color: UI_COLORS.textSecondary, display: 'block' }}>Commercial</Typography><Typography variant="body2" sx={{ color: UI_COLORS.textPrimary, overflowWrap: 'anywhere' }}>{client.commercial_name || '—'}</Typography></Box>}
+                                        <Box sx={{ minWidth: 0 }}><Typography variant="caption" sx={{ color: UI_COLORS.textSecondary, display: 'block' }}>Téléphone</Typography><Typography variant="body2" sx={{ color: UI_COLORS.textPrimary, overflowWrap: 'anywhere' }}>{client.phone || '—'}</Typography></Box>
+                                        <Box sx={{ minWidth: 0 }}><Typography variant="caption" sx={{ color: UI_COLORS.textSecondary, display: 'block' }}>Adresse</Typography><Typography variant="body2" sx={{ color: UI_COLORS.textPrimary, overflowWrap: 'anywhere' }}>{client.address || '—'}</Typography></Box>
+                                        <Button size="small" startIcon={<Eye size={15} />} onClick={() => setSelectedClientId(client.id)} sx={{ gridColumn: '1 / -1', justifyContent: 'flex-start', color: UI_COLORS.textPrimary, textTransform: 'none' }}>Ouvrir la fiche client</Button>
+                                    </Box>
+                                )}
+                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.75, gap: 1 }}>
+                                    <Button size="small" startIcon={<ClipboardList size={15} />} onClick={() => setSelectedClientId(client.id)} sx={{ color: UI_COLORS.primary, textTransform: 'none', fontWeight: 600, px: 0.5 }}>Gérer les besoins ({needs.length})</Button>
+                                    <IconButton size="small" aria-label={isExpanded ? `Masquer les informations de ${client.name}` : `Afficher les informations de ${client.name}`} aria-expanded={isExpanded} onClick={() => toggleClientExpanded(client.id)} sx={{ color: UI_COLORS.textSecondary, flexShrink: 0 }}>
+                                        {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                                    </IconButton>
+                                </Box>
+                            </CardContent>
+                        </Card>
+                    )
+                })}
+            </Box>
+
+            <Menu anchorEl={actionMenu.anchorEl} open={Boolean(actionMenu.anchorEl)} onClose={handleCloseActionMenu} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }} PaperProps={{ elevation: 0, sx: { mt: 0.5, minWidth: 190, borderRadius: '12px', border: `1px solid ${UI_COLORS.border}`, boxShadow: '0 8px 24px rgba(16, 24, 40, 0.08)' } }}>
+                <MenuItem onClick={() => { if (actionMenu.client) toggleClientExpanded(actionMenu.client.id); handleCloseActionMenu() }}><Eye size={16} style={{ marginRight: 12 }} />Voir les informations</MenuItem>
+                <MenuItem onClick={() => actionMenu.client && openClientNeeds(actionMenu.client)}><Eye size={16} style={{ marginRight: 12 }} />Ouvrir le client</MenuItem>
+                <MenuItem onClick={() => actionMenu.client && openClientNeeds(actionMenu.client)}><ClipboardList size={16} style={{ marginRight: 12 }} />Gérer les besoins</MenuItem>
+            </Menu>
 
             <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="sm" fullWidth>
                 <form onSubmit={handleCreateClient}>
