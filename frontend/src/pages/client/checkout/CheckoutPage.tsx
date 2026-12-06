@@ -125,7 +125,7 @@ const CheckoutPage: React.FC = () => {
               <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Récapitulatif</Typography>
               {items.map((item) => (
                 <Box key={item.product.id} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="body2">{item.product.name_fr} × {item.quantity}</Typography>
+                  <Typography variant="body2">{item.product.name_fr} × {item.quantity} {item.product.unit}</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>{(item.product.selling_price * item.quantity).toFixed(2)} DH</Typography>
                 </Box>
               ))}

@@ -40,7 +40,7 @@ const CartDrawer: React.FC = () => {
       onClose={closeDrawer}
       PaperProps={{
         sx: {
-          width: { xs: '100%', sm: 440 },
+          width: { xs: '100%', sm: 400 },
           maxWidth: '100vw',
           display: 'flex',
           flexDirection: 'column',
@@ -62,7 +62,7 @@ const CartDrawer: React.FC = () => {
       >
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
           <Typography variant="h5" sx={{ fontWeight: 700, color: '#171717' }}>
-            Votre panier
+            Mon Panier
           </Typography>
           <Typography variant="body1" sx={{ color: COLORS.textSecondary, fontWeight: 500 }}>
             ({totalItems})
@@ -167,7 +167,7 @@ const CartDrawer: React.FC = () => {
                     </Box>
 
                     <Typography variant="caption" sx={{ color: COLORS.textSecondary, display: 'block', mb: 1.5 }}>
-                      {item.product.selling_price.toFixed(2)} DH / {item.product.unit}
+                      {item.product.selling_price.toFixed(2)} DH / {item.product.unit} — {item.quantity} {item.product.unit}
                     </Typography>
 
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -199,7 +199,11 @@ const CartDrawer: React.FC = () => {
                         >
                           <IconButton
                             size="small"
-                            onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                            onClick={() => {
+                              const step = item.product.unit === 'kg' ? 0.5 : 1
+                              const newQty = parseFloat((item.quantity - step).toFixed(2))
+                              updateQuantity(item.product.id, newQty)
+                            }}
                             sx={{ p: 0.5, color: '#171717' }}
                             aria-label="Diminuer"
                           >
@@ -210,7 +214,11 @@ const CartDrawer: React.FC = () => {
                           </Typography>
                           <IconButton
                             size="small"
-                            onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                            onClick={() => {
+                              const step = item.product.unit === 'kg' ? 0.5 : 1
+                              const newQty = parseFloat((item.quantity + step).toFixed(2))
+                              updateQuantity(item.product.id, newQty)
+                            }}
                             sx={{ p: 0.5, color: '#171717' }}
                             aria-label="Augmenter"
                           >

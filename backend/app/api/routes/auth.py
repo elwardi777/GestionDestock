@@ -9,7 +9,7 @@ from app.core.jwt import get_current_user
 from app.core.config import settings
 from app.utils.helpers import serialize_doc, now_utc, extract_user_quartiers
 from app.utils.presence import create_user_session, touch_session_heartbeat, end_user_session
-from app.utils.email_service import send_email, create_verification_email_html, create_password_reset_email_html
+from app.utils.email_service import send_email, create_verification_email_html, create_password_reset_email_html, create_welcome_email_html, create_password_changed_email_html
 from bson import ObjectId
 from typing import Optional
 import hashlib
@@ -278,6 +278,20 @@ async def change_password(
         {"_id": current_user["_id"]},
         {"$set": {"password_hash": new_hash, "updated_at": now_utc()}}
     )
+
+    # Send password changed confirmation email (don't fail if email fails)
+    password_changed_html = create_password_changed_email_html(current_user["full_name"])
+
+    try:
+        await send_email(
+            to_email=current_user["email"],
+            subject="Password Changed - DFL Fresh",
+            html_content=password_changed_html,
+            plain_text_content="Your DFL Fresh password has been successfully changed."
+        )
+    except Exception as e:
+        logger.error(f"Failed to send password changed email: {e}")
+
     return {"message": "Mot de passe modifié avec succès"}
 
 
@@ -316,6 +330,20 @@ async def verify_email(request: VerifyEmailRequest, db=Depends(get_database)):
             }
         }
     )
+
+    # Send welcome email (don't fail verification if email fails)
+    login_url = f"{settings.FRONTEND_URL}/login"
+    welcome_html = create_welcome_email_html(user["full_name"], login_url)
+
+    try:
+        await send_email(
+            to_email=user["email"],
+            subject="Welcome to DFL Fresh!",
+            html_content=welcome_html,
+            plain_text_content=f"Welcome to DFL Fresh! Your account is now active. Visit {login_url} to start shopping."
+        )
+    except Exception as e:
+        logger.error(f"Failed to send welcome email: {e}")
 
     return {"message": "Email vérifié avec succès. Vous pouvez maintenant vous connecter."}
 
@@ -469,6 +497,19 @@ async def reset_password(request: ResetPasswordRequest, db=Depends(get_database)
             }
         }
     )
+
+    # Send password changed confirmation email (don't fail if email fails)
+    password_changed_html = create_password_changed_email_html(user["full_name"])
+
+    try:
+        await send_email(
+            to_email=user["email"],
+            subject="Password Changed - DFL Fresh",
+            html_content=password_changed_html,
+            plain_text_content="Your DFL Fresh password has been successfully reset."
+        )
+    except Exception as e:
+        logger.error(f"Failed to send password changed email: {e}")
 
     return {"message": "Mot de passe réinitialisé avec succès. Vous pouvez maintenant vous connecter."}
 

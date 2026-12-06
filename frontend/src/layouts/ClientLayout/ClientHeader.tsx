@@ -1,39 +1,82 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import {
   Menu, MenuItem, ListItemIcon, Divider, Typography, Box,
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Select, FormControl, InputLabel
 } from '@mui/material'
 import {
-  Search, ShoppingBag, UserRound, LogOut, ChevronDown, ChevronRight,
-  Package, LayoutDashboard, Truck, Tag, Apple, Cherry,
+  Search, UserRound, LogOut, ChevronDown, ChevronRight,
+  LayoutDashboard, Truck, Tag, Apple, Cherry,
   Carrot, Citrus, Leaf, ShoppingBasket, Sparkles, MapPin, ArrowRight, X,
-  Menu as MenuIcon, Headset
+  Menu as MenuIcon, Headset, Home
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { useCart } from '../../contexts/CartContext'
 import { useAuth } from '../../contexts/AuthContext'
-import { API_URL, categoriesApi } from '../../services/api'
-import { Category } from '../../types'
+import { API_URL, categoriesApi, productsApi } from '../../services/api'
+import { Category, Product } from '../../types'
 import { COLORS } from '../../theme/theme'
 import ClientGlobalSearch from './ClientGlobalSearch'
 import MobileNavDrawer from './MobileNavDrawer'
 
 const STORE_CATEGORY_ASSETS: Record<string, string> = {
-  fruits: '/store-assets/fruits.webp',
-  legumes: '/store-assets/legumes.webp',
-  'fruits-exotiques': '/store-assets/exotiques.webp',
-  herbes: '/store-assets/herbes.webp',
-  'paniers-prets': '/store-assets/paniers.webp',
+  fruits: '/store-assets/fruits-removebg-preview.png',
+  legumes: '/store-assets/legumes-removebg-preview.png',
+  'fruits-exotiques': '/store-assets/exotiques-removebg-preview.png',
+  herbes: '/store-assets/herbes-removebg-preview.png',
+  'paniers-prets': '/store-assets/paniers-removebg-preview.png',
 }
 
 const FALLBACK_MEGA_CATS = [
-  { slug: 'fruits', name: 'Fruits', image: '/store-assets/fruits.webp' },
-  { slug: 'legumes', name: 'Légumes', image: '/store-assets/legumes.webp' },
-  { slug: 'fruits-exotiques', name: 'Fruits Exotiques', image: '/store-assets/exotiques.webp' },
-  { slug: 'herbes', name: 'Herbes', image: '/store-assets/herbes.webp' },
-  { slug: 'paniers-prets', name: 'Paniers Prêts', image: '/store-assets/paniers.webp' },
+  { slug: 'fruits', name: 'Fruits', image: '/store-assets/fruits-removebg-preview.png' },
+  { slug: 'legumes', name: 'Légumes', image: '/store-assets/legumes-removebg-preview.png' },
+  { slug: 'fruits-exotiques', name: 'Fruits Exotiques', image: '/store-assets/exotiques-removebg-preview.png' },
+  { slug: 'herbes', name: 'Herbes', image: '/store-assets/herbes-removebg-preview.png' },
+  { slug: 'paniers-prets', name: 'Paniers Prêts', image: '/store-assets/paniers-removebg-preview.png' },
 ]
+
+const CATEGORY_CONTENT: Record<string, {
+  title: string
+  description: string
+  icon: any
+  popularItems: string[]
+  categorySlug: string
+}> = {
+  all: {
+    title: 'Fruits & Légumes Frais de saison',
+    description: 'Une large sélection de produits locaux et de qualité.',
+    icon: Sparkles,
+    popularItems: [],
+    categorySlug: '',
+  },
+  fruits: {
+    title: 'Fruits Frais et Juteux',
+    description: 'Découvrez notre sélection de fruits de saison, cueillis à maturité.',
+    icon: Apple,
+    popularItems: ['Pommes', 'Bananes', 'Oranges & Agrumes', 'Raisins', 'Fruits de saison'],
+    categorySlug: 'fruits',
+  },
+  legumes: {
+    title: 'Légumes Frais du Jardin',
+    description: 'Des légumes locaux, frais et croquants pour vos recettes.',
+    icon: Carrot,
+    popularItems: ['Tomates', 'Carottes', 'Pommes de terre', 'Oignons', 'Courgettes'],
+    categorySlug: 'legumes',
+  },
+  'fruits-exotiques': {
+    title: 'Fruits Exotiques d\'Exception',
+    description: 'Voyagez avec nos fruits exotiques venus des quatre coins du monde.',
+    icon: Citrus,
+    popularItems: ['Mangues', 'Ananas', 'Kiwi', 'Avocats', 'Fruits de la passion'],
+    categorySlug: 'fruits-exotiques',
+  },
+  herbes: {
+    title: 'Herbes Aromatiques Fraîches',
+    description: 'Relevez vos plats avec nos herbes aromatiques de qualité.',
+    icon: Leaf,
+    popularItems: ['Basilic', 'Persil', 'Coriandre', 'Menthe', 'Ciboulette'],
+    categorySlug: 'herbes',
+  },
+}
 
 const CITIES = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Fès', 'Agadir']
 const ANNOUNCEMENT_DISMISSED_KEY = 'dfl_announcement_dismissed'
@@ -66,10 +109,10 @@ const ANNOUNCEMENTS = [
 const ClientHeader: React.FC = () => {
   const navigate = useNavigate()
   const location = useLocation()
-  const { totalItems, totalPrice, openDrawer } = useCart()
   const { user, logout } = useAuth()
   const [searchQuery, setSearchQuery] = useState('')
   const [menuKey, setMenuKey] = useState<string | null>(null)
+  const [hoveredCategory, setHoveredCategory] = useState<string>('all')
   const [accountOpen, setAccountOpen] = useState(false)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [deliveryCity, setDeliveryCity] = useState(() => localStorage.getItem('dfl_city') || 'Casablanca')
@@ -79,17 +122,122 @@ const ClientHeader: React.FC = () => {
   )
   const [announcementClosing, setAnnouncementClosing] = useState(false)
   const [announcementIndex, setAnnouncementIndex] = useState(0)
+  const [isScrolled, setIsScrolled] = useState(false)
+  const [isHeroVisible, setIsHeroVisible] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const accountRef = useRef<HTMLDivElement>(null)
   const closeTimerRef = useRef<number | null>(null)
+  const menuCloseTimerRef = useRef<number | null>(null)
+  const heroObserverRef = useRef<IntersectionObserver | null>(null)
+
+  const { data: dbCategories } = useQuery<Category[]>({
+    queryKey: ['public-categories'],
+    queryFn: () => categoriesApi.list().then((r) => r.data),
+  })
+
+  const { data: megaProductsData } = useQuery<{ products?: Product[] }>({
+    queryKey: ['mega-menu-products'],
+    queryFn: () => productsApi.listPublic({ limit: 100 }).then((r) => r.data),
+  })
+
+  const megaProducts: Product[] = megaProductsData?.products || []
+
+  const menuCategories = useMemo<Array<{ id?: string; slug: string; name: string; description?: string; image?: string }>>(() => {
+    if (dbCategories?.length) {
+      return dbCategories.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        name: c.name,
+        description: c.description,
+        image: c.image_url ? `${API_URL}${c.image_url}` : STORE_CATEGORY_ASSETS[c.slug],
+      }))
+    }
+    return FALLBACK_MEGA_CATS.map((c) => ({ slug: c.slug, name: c.name, image: c.image }))
+  }, [dbCategories])
+
+  const activeMenuCategory = useMemo(
+    () => (hoveredCategory === 'all' ? null : menuCategories.find((c) => c.slug === hoveredCategory) || null),
+    [hoveredCategory, menuCategories]
+  )
+
+  const popularProducts = useMemo(() => {
+    const list = activeMenuCategory?.id
+      ? megaProducts.filter(
+          (p) => p.category_id === activeMenuCategory.id || p.category_slug === activeMenuCategory.slug
+        )
+      : megaProducts
+    return list.slice(0, 7)
+  }, [megaProducts, activeMenuCategory])
+
+  const cancelMenuClose = () => {
+    if (menuCloseTimerRef.current !== null) {
+      window.clearTimeout(menuCloseTimerRef.current)
+      menuCloseTimerRef.current = null
+    }
+  }
+
+  const scheduleMenuClose = () => {
+    cancelMenuClose()
+    menuCloseTimerRef.current = window.setTimeout(() => setMenuKey(null), 140)
+  }
 
   useEffect(() => {
     return () => {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current)
       }
+      if (menuCloseTimerRef.current !== null) {
+        window.clearTimeout(menuCloseTimerRef.current)
+      }
     }
   }, [])
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 0)
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  // IntersectionObserver to track Hero section visibility on homepage
+  useEffect(() => {
+    if (location.pathname !== '/') {
+      setIsHeroVisible(false)
+      if (heroObserverRef.current) {
+        heroObserverRef.current.disconnect()
+        heroObserverRef.current = null
+      }
+      return
+    }
+
+    const heroElement = document.querySelector('.hero-cinematic')
+    if (!heroElement) {
+      setIsHeroVisible(false)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        setIsHeroVisible(entry.isIntersecting)
+      },
+      {
+        threshold: 0,
+        rootMargin: '-70px 0px 0px 0px'
+      }
+    )
+
+    observer.observe(heroElement)
+    heroObserverRef.current = observer
+
+    return () => {
+      observer.disconnect()
+      heroObserverRef.current = null
+    }
+  }, [location.pathname])
 
   const handleDismissAnnouncement = () => {
     if (announcementClosing) return
@@ -112,7 +260,12 @@ const ClientHeader: React.FC = () => {
 
   useEffect(() => {
     const outside = (event: MouseEvent) => {
-      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+      if (
+        event.target instanceof Node &&
+        !menuRef.current?.contains(event.target) &&
+        !menuTriggerRef.current?.contains(event.target)
+      ) {
+        cancelMenuClose()
         setMenuKey(null)
       }
       if (event.target instanceof Node && !accountRef.current?.contains(event.target)) {
@@ -139,47 +292,46 @@ const ClientHeader: React.FC = () => {
   }, [])
 
   useEffect(() => {
+    cancelMenuClose()
     setMenuKey(null)
     setMobileDrawerOpen(false)
+    setHoveredCategory('all')
   }, [location.pathname, location.search])
 
+  useEffect(() => {
+    if (!menuKey) {
+      setHoveredCategory('all')
+    } else if (menuKey === 'fruits-legumes' && hoveredCategory === 'all') {
+      // Reset to 'all' when opening the menu
+      setHoveredCategory('all')
+    }
+  }, [menuKey])
+
   const navItems = [
+    { name: 'Toutes les catégories', icon: Sparkles, slug: 'categories-all', isPill: true },
+    { name: 'Accueil', icon: Home, slug: 'accueil' },
     { name: 'Promotions', icon: Tag, slug: 'promotions' },
-    { name: 'Fruits & Légumes', icon: Sparkles, slug: 'tous' },
-    { name: 'Fruits', icon: Apple, slug: 'fruits' },
-    { name: 'Légumes', icon: Carrot, slug: 'legumes' },
-    { name: 'Fruits Exotiques', icon: Citrus, slug: 'fruits-exotiques' },
-    { name: 'Herbes', icon: Leaf, slug: 'herbes' },
-    { name: 'Paniers', icon: ShoppingBasket, slug: 'paniers-prets' },
-    { name: 'Produits Frais', icon: Cherry, slug: 'frais' },
     { name: 'Contact', icon: Headset, slug: 'contact' },
   ]
 
-  const { data: publicCategories } = useQuery<Category[]>({
-    queryKey: ['public-categories'],
-    queryFn: () => categoriesApi.list().then((r) => r.data),
-  })
-
-  const megaCats = React.useMemo(() => {
-    if (Array.isArray(publicCategories) && publicCategories.length > 0) {
-      return publicCategories.map((c) => ({
-        slug: c.slug,
-        name: c.name,
-        image: c.image_url
-          ? `${API_URL}${c.image_url}`
-          : STORE_CATEGORY_ASSETS[c.slug] || '/store-assets/frais.webp',
-      }))
-    }
-    return FALLBACK_MEGA_CATS
-  }, [publicCategories])
-
-  const selectedMega = megaCats.find((c) => c.slug === menuKey) || megaCats[0]
+  // Use static nav items only
+  const allNavItems = navItems
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
     setMenuKey(null)
     navigate(`/produits?q=${encodeURIComponent(searchQuery)}`)
   }
+
+  // Sync active state with URL parameters
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const categorySlug = params.get('category')
+    if (categorySlug && location.pathname === '/produits') {
+      // Highlight the corresponding nav item if on products page with category filter
+      // Don't open the mega-menu, just highlight
+    }
+  }, [location.pathname, location.search])
 
   const handleLogout = async () => {
     setAccountOpen(false)
@@ -213,7 +365,7 @@ const ClientHeader: React.FC = () => {
         </div>
       )}
 
-      <header className="site-header">
+      <header className={`site-header${isScrolled ? ' site-header--scrolled' : ''}${location.pathname === '/' && isHeroVisible && !isScrolled ? ' site-header--home' : ''}`}>
         <div className="shell header-main">
           <button
             type="button"
@@ -252,7 +404,75 @@ const ClientHeader: React.FC = () => {
             </Box>
           </div>
 
-          <ClientGlobalSearch categories={megaCats} />
+          {/* Unified Navigation */}
+          <nav className="header-nav" aria-label="Navigation principale">
+            {allNavItems.map((item) => {
+              const Icon = item.icon
+              const hasDropdown = item.slug === 'categories-all'
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  ref={hasDropdown ? menuTriggerRef : undefined}
+                  className={`nav-item ${item.isPill ? 'nav-item--pill' : ''}`}
+                  data-slug={item.slug}
+                  data-active={
+                    item.slug === 'accueil'
+                      ? location.pathname === '/'
+                      : item.slug === 'contact'
+                      ? location.pathname === '/contact'
+                      : menuKey === item.slug
+                  }
+                  aria-expanded={hasDropdown ? menuKey === item.slug : undefined}
+                  onMouseEnter={() => {
+                    if (hasDropdown) {
+                      cancelMenuClose()
+                      setMenuKey(item.slug)
+                      setHoveredCategory('all')
+                    } else {
+                      cancelMenuClose()
+                      setMenuKey(null)
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (hasDropdown) {
+                      scheduleMenuClose()
+                    }
+                  }}
+                  onClick={(e) => {
+                    if (window.innerWidth <= 760 && hasDropdown) {
+                      e.preventDefault()
+                      setMenuKey(menuKey === item.slug ? null : item.slug)
+                    } else {
+                      if (item.slug === 'accueil') {
+                        navigate('/')
+                        setMenuKey(null)
+                      } else if (item.slug === 'promotions') {
+                        navigate('/produits?promo=true')
+                        setMenuKey(null)
+                      } else if (item.slug === 'categories-all') {
+                        if (window.innerWidth > 760) {
+                          setMenuKey(item.slug)
+                        } else {
+                          navigate('/produits')
+                          setMenuKey(null)
+                        }
+                      } else if (item.slug === 'contact') {
+                        navigate('/contact')
+                        setMenuKey(null)
+                      }
+                    }
+                  }}
+                >
+                  <Icon size={16} />
+                  <span>{item.name}</span>
+                  {hasDropdown && <ChevronDown size={12} />}
+                </button>
+              )
+            })}
+          </nav>
+
+          <ClientGlobalSearch categories={FALLBACK_MEGA_CATS} />
 
           <div className="header-actions">
             {user ? (
@@ -434,95 +654,158 @@ const ClientHeader: React.FC = () => {
                 </Link>
               </>
             )}
-
-            <button
-              type="button"
-              className="bag-button"
-              onClick={openDrawer}
-              aria-label={`Votre panier, ${totalItems} articles`}
-            >
-              <ShoppingBag size={22} strokeWidth={1.6} />
-              <span className="cart-badge">{totalItems}</span>
-              <span className="bag-label">{totalPrice.toFixed(0)} DH</span>
-            </button>
           </div>
         </div>
-
-        <div className="nav-band" ref={menuRef} onMouseLeave={() => setMenuKey(null)}>
-          <nav className="shell nav-items" aria-label="Rayons">
-            {navItems.map((item) => {
-              const Icon = item.icon
-              return (
-                <button
-                  key={item.slug}
-                  type="button"
-                  className="nav-item"
-                  data-active={
-                    item.slug === 'contact'
-                      ? location.pathname === '/contact'
-                      : menuKey === item.slug
-                  }
-                  aria-expanded={item.slug === 'contact' ? undefined : menuKey === item.slug}
-                  onMouseEnter={() =>
-                    setMenuKey(item.slug === 'promotions' || item.slug === 'contact' ? null : item.slug)
-                  }
-                  onClick={() => {
-                    if (item.slug === 'contact') {
-                      navigate('/contact')
-                    } else if (item.slug === 'promotions') {
-                      navigate('/produits?promo=true')
-                    } else if (item.slug === 'tous' || item.slug === 'frais') {
-                      navigate('/produits')
-                    } else {
-                      navigate(`/produits?category=${item.slug}`)
-                    }
-                    setMenuKey(null)
-                  }}
-                >
-                  <Icon size={16} />
-                  <span>{item.name}</span>
-                  {item.slug !== 'promotions' && item.slug !== 'contact' && <ChevronDown size={12} />}
-                </button>
-              )
-            })}
-          </nav>
-
-          {menuKey && (
-            <div className="mega-menu">
-              <div className="shell mega-inner">
-                <div>
-                  <h2 className="mega-title">{selectedMega.name}</h2>
-                  <Link
-                    className="see-all"
-                    to={menuKey === 'tous' || menuKey === 'frais' ? '/produits' : `/produits?category=${selectedMega.slug}`}
-                    onClick={() => setMenuKey(null)}
+      {/* Mega Menu */}
+      {menuKey === 'categories-all' && (
+        <div
+          className="mega-menu"
+          ref={menuRef}
+          onMouseEnter={() => {
+            cancelMenuClose()
+            setMenuKey('categories-all')
+          }}
+          onMouseLeave={scheduleMenuClose}
+        >
+          <div className="shell mega-inner">
+            {/* Column 1 - Main Categories */}
+            <div className="mega-column mega-column--main">
+              <button
+                type="button"
+                className="mega-cat-header"
+                onMouseEnter={() => setHoveredCategory('all')}
+                onClick={() => {
+                  navigate('/produits')
+                  setMenuKey(null)
+                }}
+              >
+                <Sparkles size={18} />
+                <span>Tous les Fruits & Légumes</span>
+                <ChevronRight size={14} />
+              </button>
+              <div className="mega-cat-list">
+                {menuCategories.map((cat) => (
+                  <button
+                    key={cat.slug}
+                    type="button"
+                    className={`mega-cat-item ${hoveredCategory === cat.slug ? 'mega-cat-item--active' : ''}`}
+                    onMouseEnter={() => setHoveredCategory(cat.slug)}
+                    onClick={() => {
+                      navigate(`/produits?category=${cat.slug}`)
+                      setMenuKey(null)
+                    }}
                   >
-                    Tout le rayon <ArrowRight size={14} />
-                  </Link>
-                </div>
-                <div className="mega-links">
-                  {megaCats.map((category) => (
-                    <Link
-                      key={category.slug}
-                      to={`/produits?category=${category.slug}`}
-                      onClick={() => setMenuKey(null)}
-                    >
-                      {category.name}
-                      <ChevronRight size={12} />
-                    </Link>
-                  ))}
-                </div>
-                <img src={selectedMega.image} alt={selectedMega.name} className="mega-photo" />
+                    <span>{cat.name}</span>
+                    <ChevronRight size={14} />
+                  </button>
+                ))}
               </div>
             </div>
-          )}
+
+            {/* Column 2 - Popular Products */}
+            <div className="mega-column">
+              <div className="mega-section-header">
+                <Leaf size={20} />
+                <h3>
+                  {activeMenuCategory ? `${activeMenuCategory.name} populaires` : 'Produits populaires'}
+                </h3>
+              </div>
+              <div className="mega-divider" />
+              <div className="mega-links-vertical">
+                {popularProducts.length > 0
+                  ? popularProducts.map((p) => (
+                      <Link
+                        key={p.id}
+                        to={`/products/${p.slug || p.id}`}
+                        onClick={() => setMenuKey(null)}
+                      >
+                        {p.name_fr}
+                      </Link>
+                    ))
+                  : (CATEGORY_CONTENT[hoveredCategory]?.popularItems || []).map((name) => (
+                      <Link key={name} to={`/produits?q=${encodeURIComponent(name)}`} onClick={() => setMenuKey(null)}>
+                        {name}
+                      </Link>
+                    ))}
+                <Link
+                  to={activeMenuCategory ? `/produits?category=${activeMenuCategory.slug}` : '/produits'}
+                  className="mega-see-all"
+                  onClick={() => setMenuKey(null)}
+                >
+                  {activeMenuCategory ? `Voir tout ${activeMenuCategory.name}` : 'Voir tout le catalogue'}{' '}
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+            </div>
+
+            {/* Column 3 - Categories */}
+            <div className="mega-column">
+              <div className="mega-section-header">
+                <Tag size={20} />
+                <h3>Catégories</h3>
+              </div>
+              <div className="mega-divider" />
+              <div className="mega-links-vertical">
+                {menuCategories.map((cat) => (
+                  <Link
+                    key={cat.slug}
+                    to={`/produits?category=${cat.slug}`}
+                    onClick={() => setMenuKey(null)}
+                    className={hoveredCategory === cat.slug ? 'mega-link--active' : undefined}
+                  >
+                    {cat.name}
+                  </Link>
+                ))}
+                <Link to="/produits" className="mega-see-all" onClick={() => setMenuKey(null)}>
+                  Voir tout le catalogue <ArrowRight size={14} />
+                </Link>
+              </div>
+            </div>
+
+            {/* Column 4 - Promotional Banner */}
+            <div className="mega-column mega-column--banner">
+              <div className="mega-banner">
+                <div className="mega-banner-content">
+                  <h3>
+                    {activeMenuCategory?.name || CATEGORY_CONTENT[hoveredCategory]?.title || 'Fruits & Légumes Frais'}
+                  </h3>
+                  <p>
+                    {activeMenuCategory?.description ||
+                      CATEGORY_CONTENT[hoveredCategory]?.description ||
+                      'Une large sélection de produits frais et de saison.'}
+                  </p>
+                  <button
+                    className="mega-banner-cta"
+                    onClick={() => {
+                      navigate(activeMenuCategory ? `/produits?category=${activeMenuCategory.slug}` : '/produits')
+                      setMenuKey(null)
+                    }}
+                  >
+                    Découvrir <ArrowRight size={16} />
+                  </button>
+                </div>
+                <img
+                  src={
+                    activeMenuCategory?.image ||
+                    (hoveredCategory === 'all'
+                      ? FALLBACK_MEGA_CATS[1].image
+                      : FALLBACK_MEGA_CATS.find((c) => c.slug === hoveredCategory)?.image ||
+                        FALLBACK_MEGA_CATS[0].image)
+                  }
+                  alt={activeMenuCategory?.name || 'Promotion'}
+                  className="mega-banner-image"
+                />
+              </div>
+            </div>
+          </div>
         </div>
+      )}
       </header>
 
       <MobileNavDrawer
         open={mobileDrawerOpen}
         onClose={() => setMobileDrawerOpen(false)}
-        categories={megaCats}
+        categories={FALLBACK_MEGA_CATS}
       />
 
       <Dialog open={cityDialogOpen} onClose={() => setCityDialogOpen(false)} maxWidth="xs" fullWidth>

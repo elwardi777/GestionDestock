@@ -145,9 +145,10 @@ const HomePage: React.FC = () => {
               <div className="category-picture">
                 <img
                   src={
-                    category.image_url
+                    STORE_CATEGORY_ASSETS[category.slug] ||
+                    (category.image_url
                       ? `${API_URL}${category.image_url}`
-                      : STORE_CATEGORY_ASSETS[category.slug] || '/store-assets/frais.webp'
+                      : '/store-assets/frais-removebg-preview.png')
                   }
                   alt={category.name}
                   loading="lazy"
@@ -170,7 +171,7 @@ const HomePage: React.FC = () => {
         continuousAutoplay
       />
 
-      {/* Season Band with uploaded paniers.webp */}
+      {/* Season Band with transparent paniers asset */}
       <RevealOnScroll>
         <section className="season-band">
           <div>
@@ -183,7 +184,7 @@ const HomePage: React.FC = () => {
               Découvrir nos paniers <ArrowRight size={15} />
             </Link>
           </div>
-          <img src="/store-assets/paniers.webp" alt="Panier de fruits et légumes" loading="lazy" />
+          <img src="/store-assets/paniers-removebg-preview.png" alt="Panier de fruits et légumes" loading="lazy" />
         </section>
       </RevealOnScroll>
 

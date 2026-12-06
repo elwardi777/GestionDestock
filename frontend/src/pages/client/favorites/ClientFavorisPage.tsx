@@ -132,13 +132,13 @@ const ClientFavorisPage: React.FC = () => {
                     <Box
                       component="img"
                       className="fav-card-img"
-                      src={p.image_url ? `${API_URL}${p.image_url}` : '/store-assets/frais.webp'}
+                      src={p.image_url ? `${API_URL}${p.image_url}` : '/store-assets/frais-removebg-preview.png'}
                       alt={p.name_fr}
                       onClick={() => navigate(`/produits/${slugOrId}`)}
                       sx={{
                         width: '100%',
                         height: '100%',
-                        objectFit: 'cover',
+                        objectFit: p.image_url ? 'cover' : 'contain',
                         cursor: 'pointer',
                         transition: 'transform 400ms cubic-bezier(0.22, 1, 0.36, 1)',
                       }}

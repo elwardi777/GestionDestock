@@ -72,14 +72,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [])
 
   const updateQuantity = useCallback((productId: string, quantity: number) => {
-    if (quantity <= 0) {
+    const item = items.find((i) => i.product.id === productId)
+    const step = item?.product.unit === 'kg' ? 0.5 : 1
+    if (quantity <= 0 || quantity < step) {
       setItems((prev) => prev.filter((i) => i.product.id !== productId))
       return
     }
     setItems((prev) =>
       prev.map((i) => (i.product.id === productId ? { ...i, quantity } : i))
     )
-  }, [])
+  }, [items])
 
   const clearCart = useCallback(() => setItems([]), [])
 

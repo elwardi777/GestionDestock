@@ -77,7 +77,10 @@ const CartPage: React.FC = () => {
                     {item.product.name_fr}
                   </Typography>
                   <Typography variant="body2" sx={{ color: COLORS.primaryGreen, fontWeight: 600 }}>
-                    {item.product.selling_price} DH / {item.product.unit}
+                    {item.product.selling_price.toFixed(2)} DH / {item.product.unit}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: COLORS.textSecondary }}>
+                    {item.quantity} {item.product.unit}
                   </Typography>
                 </Box>
                 <Box
@@ -91,7 +94,11 @@ const CartPage: React.FC = () => {
                 >
                   <IconButton
                     size="small"
-                    onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                    onClick={() => {
+                      const step = item.product.unit === 'kg' ? 0.5 : 1
+                      const newQty = parseFloat((item.quantity - step).toFixed(2))
+                      updateQuantity(item.product.id, newQty)
+                    }}
                     aria-label="Diminuer"
                   >
                     <Minus size={15} />
@@ -99,7 +106,11 @@ const CartPage: React.FC = () => {
                   <Typography sx={{ px: 1.75, fontWeight: 600 }}>{item.quantity}</Typography>
                   <IconButton
                     size="small"
-                    onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                    onClick={() => {
+                      const step = item.product.unit === 'kg' ? 0.5 : 1
+                      const newQty = parseFloat((item.quantity + step).toFixed(2))
+                      updateQuantity(item.product.id, newQty)
+                    }}
                     aria-label="Augmenter"
                   >
                     <Plus size={15} />

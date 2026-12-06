@@ -350,9 +350,9 @@ const ClientGlobalSearch: React.FC<Props> = ({ categories }) => {
                     >
                       <Box
                         component="img"
-                        src={p.image_url ? `${API_URL}${p.image_url}` : '/store-assets/frais.webp'}
+                        src={p.image_url ? `${API_URL}${p.image_url}` : '/store-assets/frais-removebg-preview.png'}
                         alt={p.name_fr}
-                        sx={{ width: 42, height: 42, borderRadius: '8px', objectFit: 'cover', flexShrink: 0, bgcolor: '#F7F9F8' }}
+                        sx={{ width: 42, height: 42, borderRadius: '8px', objectFit: p.image_url ? 'cover' : 'contain', flexShrink: 0, bgcolor: '#F7F9F8' }}
                       />
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600, color: '#172B24', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

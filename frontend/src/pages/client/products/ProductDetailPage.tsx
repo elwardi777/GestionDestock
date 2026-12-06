@@ -162,7 +162,7 @@ const ProductDetailPage: React.FC = () => {
     )
   }
 
-  const maxStock = Math.max(0, Math.floor(Number(product.quantity || 0)))
+  const maxStock = Math.max(0, Number(product.quantity || 0))
   const isOutOfStock = !product.is_active || maxStock <= 0 || product.stock_status === 'rupture'
   const isLowStock = !isOutOfStock && product.stock_status === 'faible'
   const relatedProducts = (relatedData?.products || []).filter((p: Product) => p.id !== product.id)
@@ -170,6 +170,8 @@ const ProductDetailPage: React.FC = () => {
   const stockLabel = isOutOfStock ? 'Rupture' : isLowStock ? 'Stock faible' : 'En stock'
   const stockBg = isOutOfStock ? '#FDECEC' : isLowStock ? '#FFF4E5' : '#E8F5ED'
   const stockColor = isOutOfStock ? '#C62828' : isLowStock ? '#B45309' : '#176B45'
+  const isWeightBased = product.unit === 'kg'
+  const stepSize = isWeightBased ? 0.5 : 1
 
   const moveGallery = (step: number) => {
     if (galleryImages.length <= 1) return
@@ -468,6 +470,15 @@ const ProductDetailPage: React.FC = () => {
                 <Typography sx={{ color: '#6B7280', fontWeight: 600, fontSize: '1rem' }}>/ {product.unit}</Typography>
               </Box>
 
+              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 2, flexWrap: 'wrap' }}>
+                <Typography sx={{ color: '#6B7280', fontWeight: 500, fontSize: '0.95rem' }}>
+                  Total pour {qty} {product.unit}:
+                </Typography>
+                <Typography sx={{ fontWeight: 700, color: '#176B45', fontSize: '1.3rem' }}>
+                  {(product.selling_price * qty).toFixed(2)} DH
+                </Typography>
+              </Box>
+
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 2.25, flexWrap: 'wrap' }}>
                 <Chip
                   label={stockLabel}
@@ -521,8 +532,8 @@ const ProductDetailPage: React.FC = () => {
                   >
                     <IconButton
                       size="small"
-                      disabled={isOutOfStock || qty <= 1}
-                      onClick={() => setQty((q) => Math.max(1, q - 1))}
+                      disabled={isOutOfStock || qty <= stepSize}
+                      onClick={() => setQty((q) => Math.max(stepSize, parseFloat((q - stepSize).toFixed(2))))}
                       aria-label="Diminuer la quantité"
                       sx={{ color: '#1F2937' }}
                     >
@@ -534,7 +545,7 @@ const ProductDetailPage: React.FC = () => {
                     <IconButton
                       size="small"
                       disabled={isOutOfStock || qty >= maxStock}
-                      onClick={() => setQty((q) => Math.min(maxStock, q + 1))}
+                      onClick={() => setQty((q) => Math.min(maxStock, parseFloat((q + stepSize).toFixed(2))))}
                       aria-label="Augmenter la quantité"
                       sx={{ color: '#1F2937' }}
                     >
