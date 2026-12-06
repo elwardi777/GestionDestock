@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Avatar,
   Box,
@@ -25,6 +25,9 @@ import { CheckCircle2, Leaf, Search, ShoppingBag, Users } from 'lucide-react'
 import { COLORS } from '../../../../theme/theme'
 import { ProcurementNeedItem } from '../../../../types'
 import { formatQty, getAssetUrl } from '../achatsConstants'
+import MobilePagination from '../../../../components/pagination/MobilePagination'
+
+const ITEMS_PER_PAGE = 6
 
 interface Props {
   items: ProcurementNeedItem[]
@@ -49,6 +52,17 @@ export const BesoinsTab: React.FC<Props> = ({
   onInspectClients,
   canCreatePurchase,
 }) => {
+  const [mobilePage, setMobilePage] = useState(1)
+  const totalMobilePages = Math.ceil(items.length / ITEMS_PER_PAGE)
+  const paginatedMobileItems = items.slice(
+    (mobilePage - 1) * ITEMS_PER_PAGE,
+    mobilePage * ITEMS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setMobilePage(1)
+  }, [items.length, search, onlyMissing])
+
   return (
     <Box>
       {/* Toolbar */}
@@ -287,7 +301,7 @@ export const BesoinsTab: React.FC<Props> = ({
 
           {/* Mobile Cards */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5 }}>
-            {items.map((item) => {
+            {paginatedMobileItems.map((item) => {
               const imgSrc = getAssetUrl(item.image_url)
               const needsPurchase = item.to_purchase > 0
 
@@ -368,6 +382,14 @@ export const BesoinsTab: React.FC<Props> = ({
               )
             })}
           </Box>
+
+          <MobilePagination
+            currentPage={mobilePage}
+            totalPages={totalMobilePages}
+            onPageChange={setMobilePage}
+            totalItems={items.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+          />
         </>
       )}
     </Box>

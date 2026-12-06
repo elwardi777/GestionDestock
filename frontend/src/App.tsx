@@ -11,6 +11,13 @@ import DeliveryLayout from './layouts/DeliveryLayout/DeliveryLayout'
 // Auth pages
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
+import CheckEmailPage from './pages/auth/CheckEmailPage'
+import VerifyEmailPage from './pages/auth/VerifyEmailPage'
+import VerifyEmailSuccessPage from './pages/auth/VerifyEmailSuccessPage'
+import VerifyEmailErrorPage from './pages/auth/VerifyEmailErrorPage'
+import ResendVerificationPage from './pages/auth/ResendVerificationPage'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
+import ResetPasswordPage from './pages/auth/ResetPasswordPage'
 import { ClerkTestPage, ClerkProtectedTestPage } from './pages/auth/ClerkTestPage'
 
 // Client pages
@@ -77,6 +84,13 @@ const App: React.FC = () => {
       {/* Auth */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/check-email" element={<CheckEmailPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/verify-email-success" element={<VerifyEmailSuccessPage />} />
+      <Route path="/verify-email-error" element={<VerifyEmailErrorPage />} />
+      <Route path="/resend-verification" element={<ResendVerificationPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/clerk-test" element={<ClerkTestPage />} />
       <Route path="/clerk-test/protected" element={<ClerkProtectedTestPage />} />
 

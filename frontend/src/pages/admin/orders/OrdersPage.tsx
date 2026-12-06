@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Avatar,
   Box,
@@ -57,6 +58,7 @@ import {
 } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
+import MobilePagination from '../../../components/pagination/MobilePagination'
 import { useAuth } from '../../../contexts/AuthContext'
 import { deliveriesApi, ordersApi } from '../../../services/api'
 import { Order } from '../../../types'
@@ -70,19 +72,15 @@ import { CreateOrderDialog } from '../../../components/orders/CreateOrderDialog'
 
 const ORDER_STATUSES = [
   { value: 'en_attente', label: 'En attente' },
-  { value: 'confirmee', label: 'Confirmée' },
   { value: 'en_preparation', label: 'En préparation' },
-  { value: 'prete_livraison', label: 'Prête à livrer' },
   { value: 'en_livraison', label: 'En livraison' },
   { value: 'livree', label: 'Livrée' },
   { value: 'annulee', label: 'Annulée' },
-  { value: 'non_livree', label: 'Non livrée' },
 ]
 
 const STATUS_TABS = [
   { value: '', label: 'Toutes', Icon: ClipboardList },
   { value: 'en_attente', label: 'En attente', Icon: Clock },
-  { value: 'confirmee', label: 'Confirmées', Icon: CheckCircle2 },
   { value: 'en_preparation', label: 'En préparation', Icon: Package },
   { value: 'en_livraison', label: 'En livraison', Icon: Truck },
   { value: 'livree', label: 'Livrées', Icon: CheckCircle2 },
@@ -106,6 +104,8 @@ const OrdersPage: React.FC = () => {
   const [livreurFilter, setLivreurFilter] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('date_desc')
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 6
 
   const [detailOrder, setDetailOrder] = useState<Order | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -116,6 +116,9 @@ const OrdersPage: React.FC = () => {
     anchorEl: null,
     order: null,
   })
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  const detailOrderIdFromUrl = searchParams.get('detailOrderId')
 
   const { data: ordersData, isLoading, refetch: refetchOrders } = useQuery({
     queryKey: ['admin-orders'],
@@ -160,6 +163,21 @@ const OrdersPage: React.FC = () => {
 
   const allOrders: Order[] = ordersData?.orders || []
 
+  // Open order detail modal when navigating from notification
+  useEffect(() => {
+    if (detailOrderIdFromUrl && allOrders.length > 0) {
+      const order = allOrders.find((o) => o.id === detailOrderIdFromUrl)
+      if (order) {
+        setDetailOrder(order)
+        setSearchParams((prev) => {
+          const newParams = new URLSearchParams(prev)
+          newParams.delete('detailOrderId')
+          return newParams
+        })
+      }
+    }
+  }, [detailOrderIdFromUrl, allOrders, setSearchParams])
+
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { '': allOrders.length }
     for (const o of allOrders) {
@@ -199,6 +217,20 @@ const OrdersPage: React.FC = () => {
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     })
   }, [allOrders, statusFilter, searchQuery, cityFilter, livreurFilter, dateFilter, sortBy])
+
+  // Reset page when filters change
+  React.useEffect(() => {
+    setCurrentPage(1)
+  }, [statusFilter, searchQuery, cityFilter, livreurFilter, dateFilter, sortBy])
+
+  // Calculate paginated orders for mobile
+  const paginatedOrders = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage
+    const endIndex = startIndex + itemsPerPage
+    return filteredOrders.slice(startIndex, endIndex)
+  }, [filteredOrders, currentPage, itemsPerPage])
+
+  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage)
 
   const hasActiveFilters = Boolean(statusFilter || searchQuery || cityFilter || dateFilter || livreurFilter || sortBy !== 'date_desc')
 
@@ -243,122 +275,48 @@ const OrdersPage: React.FC = () => {
           </Typography>
         </Box>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-          <Paper
-            elevation={0}
-            sx={{
-              px: 1.75,
-              py: 0.9,
-              borderRadius: '10px',
-              bgcolor: '#FFFFFF',
-              border: '1px solid #E3EAE5',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1.5,
-            }}
-          >
-            <Box>
-              <Typography variant="caption" sx={{ color: '#78847C', display: 'block', lineHeight: 1.1 }}>
-                Commandes affichées
-              </Typography>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#174B32' }}>
-                {filteredOrders.length} / {allOrders.length}
-              </Typography>
-            </Box>
-            <Divider orientation="vertical" flexItem sx={{ borderColor: '#E3EAE5' }} />
-            <Box>
-              <Typography variant="caption" sx={{ color: '#78847C', display: 'block', lineHeight: 1.1 }}>
-                Montant cumulé
-              </Typography>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#218C35' }}>
-                {totalRevenueFiltered.toFixed(0)} DH
-              </Typography>
-            </Box>
-          </Paper>
-
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 1.5 }}>
           {canCreateOrder && (
             <Button
               variant="contained"
-              startIcon={<Plus size={17} />}
               onClick={() => setCreateOpen(true)}
               sx={{
+                width: '100%',
+                height: 46,
                 bgcolor: '#218C35',
-                borderRadius: '10px',
-                px: 2.25,
-                py: 1.15,
-                fontWeight: 700,
-                boxShadow: '0 6px 16px rgba(33, 140, 53, 0.22)',
-                '&:hover': { bgcolor: '#174B32' },
+                color: '#FFFFFF',
+                borderRadius: '14px',
+                px: 2,
+                py: 0,
+                textTransform: 'none',
+                fontWeight: 600,
+                fontSize: '0.875rem',
+                boxShadow: '0 2px 8px rgba(33, 140, 53, 0.2)',
+                whiteSpace: 'nowrap',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1,
+                transition: 'all 0.2s ease',
+                '&:hover': { 
+                  bgcolor: '#174B32',
+                  boxShadow: '0 4px 12px rgba(33, 140, 53, 0.26)',
+                },
+                '&:active': {
+                  transform: 'scale(0.985)',
+                },
               }}
             >
-              + Nouvelle commande
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <Plus size={17} color="#FFFFFF" />
+              </Box>
+              <Box component="span" sx={{ flex: 1, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                Nouvelle commande
+              </Box>
             </Button>
           )}
         </Box>
       </Box>
-
-      {/* Horizontal Status Navigation Tabs */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 1,
-          mb: 2,
-          borderRadius: '14px',
-          bgcolor: '#FFFFFF',
-          border: '1px solid #E3EAE5',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.75,
-          overflowX: 'auto',
-          scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
-        }}
-      >
-        {STATUS_TABS.map((tab) => {
-          const Icon = tab.Icon
-          const isActive = statusFilter === tab.value
-          const count = statusCounts[tab.value] || 0
-          return (
-            <Button
-              key={tab.value || 'all'}
-              onClick={() => setStatusFilter(tab.value)}
-              size="small"
-              startIcon={<Icon size={15} />}
-              sx={{
-                flexShrink: 0,
-                borderRadius: '10px',
-                px: 1.5,
-                py: 0.8,
-                fontWeight: isActive ? 700 : 500,
-                fontSize: '0.8rem',
-                color: isActive ? '#174B32' : '#78847C',
-                bgcolor: isActive ? '#E8F5E9' : 'transparent',
-                '&:hover': {
-                  bgcolor: isActive ? '#E8F5E9' : '#F4F7F5',
-                  color: '#174B32',
-                },
-              }}
-            >
-              <span>{tab.label}</span>
-              <Box
-                component="span"
-                sx={{
-                  ml: 0.9,
-                  px: 0.85,
-                  py: 0.1,
-                  borderRadius: 99,
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  bgcolor: isActive ? '#218C35' : '#F4F7F5',
-                  color: isActive ? '#FFFFFF' : '#78847C',
-                }}
-              >
-                {count}
-              </Box>
-            </Button>
-          )
-        })}
-      </Paper>
 
       {/* Search & Filter Toolbar */}
       <Card
@@ -677,7 +635,25 @@ const OrdersPage: React.FC = () => {
 
       {/* Mobile & Tablet Card View */}
       <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5 }}>
-        {filteredOrders.map((order) => (
+        {filteredOrders.length === 0 ? (
+          <Card elevation={0} sx={{ borderRadius: '14px', border: '1px solid #E3EAE5', bgcolor: '#FFFFFF' }}>
+            <CardContent sx={{ py: 4, textAlign: 'center', color: '#78847C' }}>
+              <Package size={36} color="#9FB3A6" style={{ marginBottom: 8 }} />
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#192B21' }}>
+                Aucune commande trouvée
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#78847C', mb: 2 }}>
+                Essayez de modifier vos filtres ou votre recherche.
+              </Typography>
+              {hasActiveFilters && (
+                <Button variant="outlined" size="small" onClick={resetFilters} sx={{ borderColor: '#218C35', color: '#218C35' }}>
+                  Réinitialiser les filtres
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          paginatedOrders.map((order) => (
           <Card
             key={order.id}
             elevation={0}
@@ -716,8 +692,18 @@ const OrdersPage: React.FC = () => {
               </Box>
             </CardContent>
           </Card>
-        ))}
+        ))
+        )}
       </Box>
+
+      {/* Mobile Pagination */}
+      <MobilePagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        totalItems={filteredOrders.length}
+        itemsPerPage={itemsPerPage}
+      />
 
       {/* Three-Dot Actions Menu */}
       <Menu
@@ -798,7 +784,14 @@ const OrdersPage: React.FC = () => {
       {/* Order Detail Modal */}
       <OrderDetailModal
         order={detailOrder}
-        onClose={() => setDetailOrder(null)}
+        onClose={() => {
+          setDetailOrder(null)
+          setSearchParams((prev) => {
+            const newParams = new URLSearchParams(prev)
+            newParams.delete('detailOrderId')
+            return newParams
+          })
+        }}
         canUpdate={canUpdateOrder}
         onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
         statuses={ORDER_STATUSES}

@@ -8,6 +8,7 @@ import {
 import { Plus, Search, Store, ClipboardList, MoreHorizontal, Eye, ChevronDown, ChevronUp } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
+import MobilePagination from '../../../components/pagination/MobilePagination'
 import { clientsApi } from '../../../services/api'
 import { useAuth } from '../../../contexts/AuthContext'
 import { ClientNeedsDialog } from '../../../components/clients/ClientNeedsDialog'
@@ -50,6 +51,8 @@ const ClientsPage: React.FC = () => {
     const [selectedClientId, setSelectedClientId] = useState<string | null>(null)
     const [actionMenu, setActionMenu] = useState<{ anchorEl: HTMLElement | null; client: CommercialClient | null }>({ anchorEl: null, client: null })
     const [expandedClientIds, setExpandedClientIds] = useState<Set<string>>(() => new Set())
+    const [currentPage, setCurrentPage] = useState(1)
+    const itemsPerPage = 6
 
     const { data: clientsData, isLoading, isError, refetch } = useQuery({
         queryKey: ['clients', search, activityFilter, commercialFilter],
@@ -163,6 +166,20 @@ const ClientsPage: React.FC = () => {
     })
 
     const clients: CommercialClient[] = clientsData?.clients || []
+
+    // Reset page when filters change
+    useEffect(() => {
+        setCurrentPage(1)
+    }, [search, activityFilter, commercialFilter])
+
+    // Calculate paginated clients for mobile
+    const paginatedClients = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage
+        const endIndex = startIndex + itemsPerPage
+        return clients.slice(startIndex, endIndex)
+    }, [clients, currentPage, itemsPerPage])
+
+    const totalPages = Math.ceil(clients.length / itemsPerPage)
 
     const selectedClient = useMemo(
         () => clients.find((c) => c.id === selectedClientId) || null,
@@ -424,19 +441,17 @@ const ClientsPage: React.FC = () => {
                 </Table>
             </TableContainer>
 
-            <Box sx={{ display: { xs: 'flex', lg: 'none' }, flexDirection: 'column', gap: 1.25, width: '100%', minWidth: 0 }}>
+            <Box sx={{ display: { xs: 'flex', lg: 'none' }, flexDirection: 'column', width: '100%', minWidth: 0 }}>
                 {!isLoading && clients.length === 0 ? (
-                    <Card elevation={0} sx={{ bgcolor: UI_COLORS.white, border: `1px solid ${UI_COLORS.border}`, borderRadius: '14px' }}>
-                        <CardContent sx={{ py: 4, textAlign: 'center', color: UI_COLORS.textSecondary }}>Aucun client enregistré. Cliquez sur « Ajouter un client » pour commencer.</CardContent>
-                    </Card>
-                ) : clients.map((client) => {
+                    <Box sx={{ py: 4, textAlign: 'center', color: UI_COLORS.textSecondary }}>Aucun client enregistré. Cliquez sur « Ajouter un client » pour commencer.</Box>
+                ) : paginatedClients.map((client, index) => {
                     const needs = client.needs || []
                     const pendingNeeds = needs.filter((n: ClientNeed) => n.status === 'EN_ATTENTE_ACHAT')
                     const pendingKg = pendingNeeds.reduce((sum: number, n: ClientNeed) => sum + (n.quantite_kg || 0), 0)
                     const isExpanded = expandedClientIds.has(client.id)
                     return (
-                        <Card key={client.id} elevation={0} sx={{ bgcolor: UI_COLORS.white, border: `1px solid ${UI_COLORS.border}`, borderRadius: '14px', boxShadow: '0 1px 3px rgba(16, 24, 40, 0.04)', width: '100%', minWidth: 0 }}>
-                            <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
+                        <Box key={client.id}>
+                            <Box sx={{ py: 1.75, px: 1, width: '100%', minWidth: 0 }}>
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, minWidth: 0 }}>
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
                                         <Avatar sx={{ bgcolor: UI_COLORS.lightGreen, color: UI_COLORS.primary, width: 36, height: 36, flexShrink: 0 }}><Store size={17} /></Avatar>
@@ -466,11 +481,21 @@ const ClientsPage: React.FC = () => {
                                         {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                                     </IconButton>
                                 </Box>
-                            </CardContent>
-                        </Card>
+                            </Box>
+                            {index < paginatedClients.length - 1 && <Box sx={{ height: 1, bgcolor: UI_COLORS.border, width: '100%' }} />}
+                        </Box>
                     )
                 })}
             </Box>
+
+            {/* Mobile Pagination */}
+            <MobilePagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                totalItems={clients.length}
+                itemsPerPage={itemsPerPage}
+            />
 
             <Menu anchorEl={actionMenu.anchorEl} open={Boolean(actionMenu.anchorEl)} onClose={handleCloseActionMenu} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }} PaperProps={{ elevation: 0, sx: { mt: 0.5, minWidth: 190, borderRadius: '12px', border: `1px solid ${UI_COLORS.border}`, boxShadow: '0 8px 24px rgba(16, 24, 40, 0.08)' } }}>
                 <MenuItem onClick={() => { if (actionMenu.client) toggleClientExpanded(actionMenu.client.id); handleCloseActionMenu() }}><Eye size={16} style={{ marginRight: 12 }} />Voir les informations</MenuItem>

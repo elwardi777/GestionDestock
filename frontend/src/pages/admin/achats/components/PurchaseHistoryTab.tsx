@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Avatar,
   Box,
@@ -30,6 +30,9 @@ import { COLORS } from '../../../../theme/theme'
 import { Purchase, Supplier } from '../../../../types'
 import { formatCurrency } from '../../../../utils/currency'
 import { formatDateFr, formatQty, getAssetUrl } from '../achatsConstants'
+import MobilePagination from '../../../../components/pagination/MobilePagination'
+
+const ITEMS_PER_PAGE = 6
 
 interface Props {
   purchases: Purchase[]
@@ -62,6 +65,17 @@ export const PurchaseHistoryTab: React.FC<Props> = ({
   onCancel,
   canUpdate,
 }) => {
+  const [mobilePage, setMobilePage] = useState(1)
+  const totalMobilePages = Math.ceil(purchases.length / ITEMS_PER_PAGE)
+  const paginatedMobilePurchases = purchases.slice(
+    (mobilePage - 1) * ITEMS_PER_PAGE,
+    mobilePage * ITEMS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setMobilePage(1)
+  }, [purchases.length, search, statusFilter, supplierFilter])
+
   return (
     <Box>
       {/* Filters */}
@@ -294,7 +308,7 @@ export const PurchaseHistoryTab: React.FC<Props> = ({
 
           {/* Mobile Cards */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5 }}>
-            {purchases.map((p) => {
+            {paginatedMobilePurchases.map((p) => {
               const canReceiveNow =
                 canUpdate && (p.status === 'en_cours' || p.status === 'partiellement_recue')
               return (
@@ -356,6 +370,14 @@ export const PurchaseHistoryTab: React.FC<Props> = ({
               )
             })}
           </Box>
+
+          <MobilePagination
+            currentPage={mobilePage}
+            totalPages={totalMobilePages}
+            onPageChange={setMobilePage}
+            totalItems={purchases.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+          />
         </>
       )}
     </Box>

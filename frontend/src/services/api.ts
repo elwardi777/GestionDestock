@@ -69,6 +69,11 @@ export const authApi = {
   refresh: (token: string) => api.post('/auth/refresh', { refresh_token: token }),
   changePassword: (data: object) => api.post('/auth/change-password', data),
   updateMe: (data: object) => api.put('/auth/me', data),
+  verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
+  resendVerification: (email: string) => api.post('/auth/resend-verification', { email }),
+  forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (data: { token: string; new_password: string; confirm_password: string }) =>
+    api.post('/auth/reset-password', data),
 }
 
 // Users

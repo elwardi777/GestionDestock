@@ -114,9 +114,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast({
       type: 'success',
       title: 'Compte créé avec succès',
-      message: 'Vous pouvez maintenant vous connecter.',
+      message: 'Nous vous avons envoyé un e-mail de vérification. Veuillez consulter votre boîte de réception et vérifier également votre dossier Spam ou Courrier indésirable si vous ne trouvez pas notre message.',
     })
-  }, [showToast])
+    navigate('/login')
+  }, [showToast, navigate])
 
   const updateUser = useCallback((u: User) => setUser(u), [])
 

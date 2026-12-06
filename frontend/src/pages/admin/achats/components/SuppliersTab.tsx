@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Box,
   Button,
@@ -33,6 +33,9 @@ import { fournisseursApi } from '../../../../services/api'
 import { COLORS } from '../../../../theme/theme'
 import { Supplier } from '../../../../types'
 import { formatCurrency } from '../../../../utils/currency'
+import MobilePagination from '../../../../components/pagination/MobilePagination'
+
+const ITEMS_PER_PAGE = 6
 
 interface Props {
   suppliers: Supplier[]
@@ -69,6 +72,16 @@ export const SuppliersTab: React.FC<Props> = ({
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [confirmDelete, setConfirmDelete] = useState<Supplier | null>(null)
+  const [mobilePage, setMobilePage] = useState(1)
+  const totalMobilePages = Math.ceil(suppliers.length / ITEMS_PER_PAGE)
+  const paginatedMobileSuppliers = suppliers.slice(
+    (mobilePage - 1) * ITEMS_PER_PAGE,
+    mobilePage * ITEMS_PER_PAGE
+  )
+
+  useEffect(() => {
+    setMobilePage(1)
+  }, [suppliers.length, search])
 
   const openCreate = () => {
     setEditingSupplier(null)
@@ -295,7 +308,7 @@ export const SuppliersTab: React.FC<Props> = ({
 
           {/* Mobile Cards */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5 }}>
-            {suppliers.map((s) => (
+            {paginatedMobileSuppliers.map((s) => (
               <Card key={s.id}>
                 <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
@@ -347,6 +360,14 @@ export const SuppliersTab: React.FC<Props> = ({
               </Card>
             ))}
           </Box>
+
+          <MobilePagination
+            currentPage={mobilePage}
+            totalPages={totalMobilePages}
+            onPageChange={setMobilePage}
+            totalItems={suppliers.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+          />
         </>
       )}
 

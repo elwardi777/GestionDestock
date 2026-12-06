@@ -9,6 +9,7 @@ import {
 import { Plus, Trash2, Power, Shield, ShieldCheck, Pencil, Search, MoreHorizontal, MapPin, ChevronRight, Eye, EyeOff, UserPlus, X } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
+import MobilePagination from '../../../components/pagination/MobilePagination'
 import { usersApi, permissionsApi } from '../../../services/api'
 import { COLORS } from '../../../theme/theme'
 import { User } from '../../../types'
@@ -84,6 +85,8 @@ const UsersPage: React.FC = () => {
   const [newCity, setNewCity] = useState('')
   const [selectedGeoCity, setSelectedGeoCity] = useState('Casablanca')
   const [newQuartier, setNewQuartier] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 6
 
   const { data: modulesData } = useQuery({
     queryKey: ['permission-modules'],
@@ -362,6 +365,20 @@ const UsersPage: React.FC = () => {
       (ROLE_BADGE_STYLES[u.role]?.label || u.role || '').toLowerCase().includes(q)
     )
   }, [usersData?.users, searchQuery])
+
+  // Reset page when search or filter changes
+  React.useEffect(() => {
+    setCurrentPage(1)
+  }, [searchQuery, roleFilter])
+
+  // Calculate paginated users for mobile
+  const paginatedUsers = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage
+    const endIndex = startIndex + itemsPerPage
+    return filteredUsers.slice(startIndex, endIndex)
+  }, [filteredUsers, currentPage, itemsPerPage])
+
+  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage)
 
   const formatLastLogin = (user: any) => {
     const raw = user.last_seen || user.last_login
@@ -756,7 +773,7 @@ const UsersPage: React.FC = () => {
             </CardContent>
           </Card>
         ) : (
-          filteredUsers.map((user: any) => {
+          paginatedUsers.map((user: any) => {
             const roleBadge = ROLE_BADGE_STYLES[user.role] || {
               label: user.role,
               bg: '#F1F3F2',
@@ -849,6 +866,15 @@ const UsersPage: React.FC = () => {
           })
         )}
       </Box>
+
+      {/* Mobile Pagination */}
+      <MobilePagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        totalItems={filteredUsers.length}
+        itemsPerPage={itemsPerPage}
+      />
 
       {/* Three-dot Actions Menu */}
       <Menu

@@ -10,15 +10,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
-  Skeleton,
   Tab,
   Tabs,
   Typography,
 } from '@mui/material'
-import { ClipboardList, Clock, Plus, ShoppingBag, Truck, XCircle } from 'lucide-react'
+import { ClipboardList, Plus, ShoppingBag, Truck } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import KpiCard from '../../../components/cards/KpiCard'
 import { useAppSnackbar as useSnackbar } from '../../../components/notifications/ToastProvider'
 import { useAuth } from '../../../contexts/AuthContext'
 import { achatsApi, fournisseursApi, productsApi } from '../../../services/api'
@@ -267,50 +264,6 @@ const AchatsPage: React.FC = () => {
           Erreur lors du chargement des données d'approvisionnement.
         </Alert>
       )}
-
-      {/* 3 Essential Dashboard Indicators */}
-      <Grid container spacing={2.5} sx={{ mb: 3 }}>
-        {[
-          {
-            title: 'Besoins à acheter',
-            value: summary.besoins_a_acheter,
-            subtitle: 'Produits à approvisionner',
-            icon: <ClipboardList size={22} />,
-            color: COLORS.warning,
-            onClick: () => navigate(TAB_ROUTES.besoins),
-          },
-          {
-            title: 'Produits en rupture',
-            value: summary.produits_en_rupture,
-            subtitle: 'Stock disponible nul',
-            icon: <XCircle size={22} />,
-            color: COLORS.error,
-            onClick: () => navigate(TAB_ROUTES.besoins),
-          },
-          {
-            title: 'Commandes en cours',
-            value: summary.commandes_en_cours,
-            subtitle: 'En attente de réception',
-            icon: <Clock size={22} />,
-            color: COLORS.info,
-            onClick: () => navigate(TAB_ROUTES.historique),
-          },
-        ].map((kpi, idx) => (
-          <Grid item xs={12} sm={4} key={idx}>
-            {needsLoading ? (
-              <Card>
-                <CardContent sx={{ p: 2.5 }}>
-                  <Skeleton variant="text" width="55%" height={18} />
-                  <Skeleton variant="text" width="35%" height={40} sx={{ my: 0.75 }} />
-                  <Skeleton variant="text" width="60%" height={16} />
-                </CardContent>
-              </Card>
-            ) : (
-              <KpiCard {...kpi} />
-            )}
-          </Grid>
-        ))}
-      </Grid>
 
       {/* Clean Navigation Tabs */}
       <Card sx={{ mb: 2.5 }}>

@@ -6,7 +6,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem,
   Select, FormControl, InputLabel, Switch, FormControlLabel, Alert, CircularProgress
 } from '@mui/material'
-import { Plus, Image, FolderTree } from 'lucide-react'
+import { Plus, Image, FolderTree, ChevronRight } from 'lucide-react'
 import CategoriesManagerDialog from './CategoriesManagerDialog'
 import ProductsFilterToolbar, { ProductsFilterState } from './ProductsFilterToolbar'
 import ProductsTable from './ProductsTable'
@@ -258,7 +258,7 @@ const AdminProductsPageContent: React.FC = () => {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', md: 'center' }, mb: 3, gap: { xs: 2, md: 0 } }}>
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 700, color: COLORS.textPrimary }}>
             Catalogue des Produits
@@ -267,24 +267,83 @@ const AdminProductsPageContent: React.FC = () => {
             {isLoading ? 'Chargement des produits...' : `${totalProducts} produits au total`}
           </Typography>
         </Box>
-        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+        <Box sx={{ display: { xs: 'flex', md: 'flex' }, flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 1.5, md: 1.5 }, flexWrap: 'wrap' }}>
           <Button
             variant="outlined"
-            startIcon={<FolderTree size={16} />}
             onClick={() => setCategoriesOpen(true)}
             sx={{
+              width: { xs: '100%', md: 'auto' },
+              height: { xs: 46, md: 'auto' },
               borderColor: COLORS.primaryGreen,
               color: COLORS.primaryGreen,
+              borderRadius: { xs: '14px', md: '10px' },
+              px: { xs: 2, md: 2.25 },
+              py: { xs: 0, md: 1 },
               textTransform: 'none',
               fontWeight: 600,
-              '&:hover': { borderColor: COLORS.darkGreen, bgcolor: '#E8F5EC' },
+              fontSize: '0.875rem',
+              boxShadow: { xs: '0 2px 8px rgba(8, 122, 61, 0.2)', md: 'none' },
+              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: { xs: 'space-between', md: 'center' },
+              gap: 1,
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                bgcolor: COLORS.lightGreen,
+                boxShadow: { xs: '0 4px 12px rgba(8, 122, 61, 0.26)', md: 'none' },
+              },
+              '&:active': {
+                transform: 'scale(0.985)',
+              },
             }}
           >
-            Gérer les catégories
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
+              <FolderTree size={17} color={COLORS.primaryGreen} />
+            </Box>
+            <Box component="span" sx={{ flex: { xs: 1, md: 'unset' }, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              Gérer les catégories
+            </Box>
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
+              <ChevronRight size={17} color={COLORS.primaryGreen} />
+            </Box>
           </Button>
-          <Button variant="contained" startIcon={<Plus size={16} />} onClick={openCreate}
-            sx={{ bgcolor: COLORS.primaryGreen, '&:hover': { bgcolor: COLORS.darkGreen } }}>
-            + Ajouter un Produit
+          <Button
+            variant="contained"
+            onClick={openCreate}
+            sx={{
+              width: { xs: '100%', md: 'auto' },
+              height: { xs: 46, md: 'auto' },
+              bgcolor: COLORS.primaryGreen,
+              color: COLORS.white,
+              borderRadius: { xs: '14px', md: '10px' },
+              px: { xs: 2, md: 2.25 },
+              py: { xs: 0, md: 1 },
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: '0.875rem',
+              boxShadow: { xs: '0 2px 8px rgba(8, 122, 61, 0.2)', md: 'none' },
+              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: { xs: 'space-between', md: 'center' },
+              gap: 1,
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                bgcolor: COLORS.darkGreen,
+                boxShadow: { xs: '0 4px 12px rgba(8, 122, 61, 0.26)', md: 'none' },
+              },
+              '&:active': {
+                transform: 'scale(0.985)',
+              },
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <Plus size={17} color={COLORS.white} />
+            </Box>
+            <Box component="span" sx={{ flex: { xs: 1, md: 'unset' }, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              Ajouter un produit
+            </Box>
           </Button>
         </Box>
       </Box>

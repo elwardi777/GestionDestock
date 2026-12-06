@@ -12,6 +12,7 @@ import {
 import { Eye, EyeOff, Lock, Mail, Phone, UserRound } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../notifications/ToastProvider'
+import { authApi } from '../../services/api'
 import './AuthAnimatedCard.css'
 
 const REMEMBERED_EMAIL_KEY = 'dfl_remembered_email'
@@ -105,6 +106,33 @@ const AuthAnimatedView: React.FC<Props> = ({ initialMode }) => {
     }
   }
 
+  const handleResendVerification = async () => {
+    if (!loginEmail.trim()) {
+      showToast({
+        type: 'error',
+        title: 'Email requis',
+        message: 'Veuillez entrer votre adresse email d\'abord.',
+      })
+      return
+    }
+
+    try {
+      await authApi.resendVerification(loginEmail.trim())
+      showToast({
+        type: 'success',
+        title: 'Email renvoyé',
+        message: 'Si un compte existe avec cet email, vous recevrez un email de vérification.',
+      })
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || 'Erreur lors de l\'envoi de l\'email.'
+      showToast({
+        type: 'error',
+        title: 'Erreur',
+        message: detail,
+      })
+    }
+  }
+
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (regLoading) return
@@ -124,7 +152,7 @@ const AuthAnimatedView: React.FC<Props> = ({ initialMode }) => {
     setRegLoading(true)
     try {
       await register(regForm)
-      switchMode(false)
+      // register() already navigates to /check-email
     } catch (err: any) {
       const rawDetail = err.response?.data?.detail
       const detail = Array.isArray(rawDetail)
@@ -163,6 +191,26 @@ const AuthAnimatedView: React.FC<Props> = ({ initialMode }) => {
           {loginError && (
             <Alert severity="error" sx={{ mb: 1.5, borderRadius: '10px', py: 0.25 }}>
               {loginError}
+              {loginError.includes('pas encore été vérifiée') && (
+                <Box sx={{ mt: 1 }}>
+                  <Typography
+                    component="button"
+                    type="button"
+                    onClick={handleResendVerification}
+                    sx={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontSize: '0.75rem',
+                      color: '#064E35',
+                      fontWeight: 600,
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    Renvoyer l'email de vérification
+                  </Typography>
+                </Box>
+              )}
             </Alert>
           )}
 
@@ -230,13 +278,7 @@ const AuthAnimatedView: React.FC<Props> = ({ initialMode }) => {
               <Typography
                 component="button"
                 type="button"
-                onClick={() =>
-                  showToast({
-                    type: 'info',
-                    title: 'Mot de passe oublié',
-                    message: 'Contactez le support DFL Fresh pour réinitialiser votre accès.',
-                  })
-                }
+                onClick={() => navigate('/forgot-password')}
                 sx={{
                   background: 'none',
                   border: 'none',

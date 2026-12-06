@@ -54,6 +54,8 @@ async def create_indexes():
     # Users
     await db.users.create_index("email", unique=True)
     await db.users.create_index("role")
+    await db.users.create_index("verification_token_expires_at", sparse=True)
+    await db.users.create_index("password_reset_token_expires_at", sparse=True)
     # Products
     await db.products.create_index("name_fr")
     await db.products.create_index("category_id")

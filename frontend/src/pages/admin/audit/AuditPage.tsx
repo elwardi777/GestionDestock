@@ -1,20 +1,36 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Box, Typography, Card, CardContent, Table, TableHead,
   TableBody, TableRow, TableCell, TableContainer, Paper, Chip,
-  FormControl, InputLabel, Select, MenuItem
+  FormControl, InputLabel, Select, MenuItem, useTheme, useMediaQuery
 } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { auditApi } from '../../../services/api'
 import { COLORS } from '../../../theme/theme'
+import MobilePagination from '../../../components/pagination/MobilePagination'
+
+const ITEMS_PER_PAGE = 6
 
 const AuditPage: React.FC = () => {
   const [moduleFilter, setModuleFilter] = useState('')
+  const [mobilePage, setMobilePage] = useState(1)
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
 
   const { data } = useQuery({
     queryKey: ['audit-logs', moduleFilter],
     queryFn: () => auditApi.list({ module: moduleFilter || undefined }).then(r => r.data),
   })
+
+  const logs = data?.logs || []
+  const totalMobilePages = Math.ceil(logs.length / ITEMS_PER_PAGE)
+  const visibleLogs = isMobile
+    ? logs.slice((mobilePage - 1) * ITEMS_PER_PAGE, mobilePage * ITEMS_PER_PAGE)
+    : logs
+
+  useEffect(() => {
+    setMobilePage(1)
+  }, [moduleFilter, logs.length])
 
   return (
     <Box>
@@ -53,7 +69,7 @@ const AuditPage: React.FC = () => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {(data?.logs || []).map((log: any) => (
+            {visibleLogs.map((log: any) => (
               <TableRow key={log.id} hover>
                 <TableCell>
                   <Typography variant="caption" sx={{ color: COLORS.textSecondary }}>
@@ -76,6 +92,14 @@ const AuditPage: React.FC = () => {
           </TableBody>
         </Table>
       </TableContainer>
+
+      <MobilePagination
+        currentPage={mobilePage}
+        totalPages={totalMobilePages}
+        onPageChange={setMobilePage}
+        totalItems={logs.length}
+        itemsPerPage={ITEMS_PER_PAGE}
+      />
     </Box>
   )
 }

@@ -3,8 +3,6 @@ import {
   Avatar,
   Box,
   Button,
-  Card,
-  CardContent,
   Chip,
   Dialog,
   DialogActions,
@@ -12,23 +10,13 @@ import {
   DialogTitle,
   Divider,
   FormControl,
-  Grid,
   IconButton,
   InputAdornment,
   InputLabel,
   MenuItem,
-  Paper,
   Select,
   Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from '@mui/material'
@@ -36,8 +24,6 @@ import {
   ArrowDownUp,
   Check,
   Grid2X2,
-  LayoutGrid,
-  List as ListIcon,
   MapPin,
   Minus,
   Package,
@@ -91,7 +77,6 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
   const [categoryFilter, setCategoryFilter] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState('')
   const [sortBy, setSortBy] = useState<'name_asc' | 'stock_desc' | 'stock_asc' | 'price_asc'>('name_asc')
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
 
   // Per-card quantity stepper values as strings so direct typing works smoothly
   const [cardQuantities, setCardQuantities] = useState<Record<string, string>>({})
@@ -431,51 +416,34 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
         <DialogContent sx={{ px: { xs: 2, sm: 3 }, py: 2.5, bgcolor: '#F4F7F5' }}>
           {/* Existing Saved Needs at Top */}
           {(client.needs?.length || 0) > 0 && (
-            <Paper
-              elevation={0}
-              sx={{
-                mb: 3,
-                borderRadius: '12px',
-                border: '1px solid #E3EAE5',
-                bgcolor: '#FFFFFF',
-                overflow: 'hidden',
-              }}
-            >
-              <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid #E3EAE5', bgcolor: '#FAFCFA' }}>
+            <Box sx={{ mb: 3, width: '100%', minWidth: 0 }}>
+              <Box sx={{ px: 1, py: 1.25, borderBottom: '1px solid #E3EAE5' }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#174B32' }}>
                   Besoins enregistrés ({client.needs?.length || 0})
                 </Typography>
               </Box>
-              <TableContainer>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Produit</TableCell>
-                      <TableCell align="right">Quantité</TableCell>
-                      <TableCell align="center">Statut</TableCell>
-                      <TableCell align="center">Actions</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {(client.needs || []).map((need: ClientNeed) => {
-                      const statusCfg = NEED_STATUS_CONFIG[need.status] || { label: need.status, color: 'default' as const }
-                      const unitLabel = need.unit || 'kg'
-                      const matchedProduct = products.find((product) =>
-                        need.product_id ? product.id === need.product_id : product.name_fr === need.produit
-                      )
-                      const kgPerUnit = Number(need.kg_per_unit_snapshot || matchedProduct?.kg_per_unit || 0)
-                      const draftVal = needQtyDrafts[need.id]
-                      const currentQty =
-                        draftVal !== undefined && !isNaN(parseFloat(draftVal))
-                          ? parseFloat(draftVal)
-                          : Number(need.quantite_kg || 0)
-                      const requestedUnit = (need.unit_requested || need.unit || 'kg').toLowerCase()
-                      const showBoxEquivalent = requestedUnit === 'caisse' && kgPerUnit > 0
-                      const equivalentBoxes = showBoxEquivalent ? currentQty / kgPerUnit : 0
-                      const boxLabel = equivalentBoxes === 1 ? 'caisse' : 'caisses'
-                      return (
-                        <TableRow key={need.id} hover>
-                          <TableCell>
+              <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0 }}>
+                {(client.needs || []).map((need: ClientNeed, index) => {
+                  const statusCfg = NEED_STATUS_CONFIG[need.status] || { label: need.status, color: 'default' as const }
+                  const unitLabel = need.unit || 'kg'
+                  const matchedProduct = products.find((product) =>
+                    need.product_id ? product.id === need.product_id : product.name_fr === need.produit
+                  )
+                  const kgPerUnit = Number(need.kg_per_unit_snapshot || matchedProduct?.kg_per_unit || 0)
+                  const draftVal = needQtyDrafts[need.id]
+                  const currentQty =
+                    draftVal !== undefined && !isNaN(parseFloat(draftVal))
+                      ? parseFloat(draftVal)
+                      : Number(need.quantite_kg || 0)
+                  const requestedUnit = (need.unit_requested || need.unit || 'kg').toLowerCase()
+                  const showBoxEquivalent = requestedUnit === 'caisse' && kgPerUnit > 0
+                  const equivalentBoxes = showBoxEquivalent ? currentQty / kgPerUnit : 0
+                  const boxLabel = equivalentBoxes === 1 ? 'caisse' : 'caisses'
+                  return (
+                    <Box key={need.id}>
+                      <Box sx={{ py: 1.5, px: 1, width: '100%', minWidth: 0 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                          <Box sx={{ minWidth: 0, flex: 1 }}>
                             <Typography variant="body2" sx={{ fontWeight: 600, color: '#192B21' }}>
                               {need.produit}
                             </Typography>
@@ -484,79 +452,74 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                                 Équivalent : {equivalentBoxes.toFixed(2)} {boxLabel}
                               </Typography>
                             )}
-                          </TableCell>
-                          <TableCell align="right">
-                            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-                              <TextField
-                                size="small"
-                                type="number"
-                                defaultValue={need.quantite_kg}
-                                inputProps={{ min: 0.1, step: 'any', style: { textAlign: 'right', width: 65 } }}
-                                onChange={(e) =>
-                                  setNeedQtyDrafts((prev) => ({ ...prev, [need.id]: e.target.value }))
-                                }
-                                onBlur={(e) => {
-                                  const nextQty = parseFloat(e.target.value)
-                                  if (!isNaN(nextQty) && nextQty > 0 && nextQty !== need.quantite_kg) {
-                                    updateNeedMutation.mutate({
-                                      clientId: client.id,
-                                      needId: need.id,
-                                      data: { quantite_kg: nextQty },
-                                    })
-                                  }
-                                }}
-                              />
-                              <Typography variant="caption" sx={{ color: '#78847C' }}>
-                                {unitLabel}
-                              </Typography>
-                            </Box>
-                          </TableCell>
-                          <TableCell align="center">
-                            <FormControl size="small" sx={{ minWidth: 150 }}>
-                              <Select
-                                value={need.status}
-                                onChange={(e) =>
+                          </Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                            <TextField
+                              size="small"
+                              type="number"
+                              defaultValue={need.quantite_kg}
+                              inputProps={{ min: 0.1, step: 'any', style: { textAlign: 'right', width: 65 } }}
+                              onChange={(e) =>
+                                setNeedQtyDrafts((prev) => ({ ...prev, [need.id]: e.target.value }))
+                              }
+                              onBlur={(e) => {
+                                const nextQty = parseFloat(e.target.value)
+                                if (!isNaN(nextQty) && nextQty > 0 && nextQty !== need.quantite_kg) {
                                   updateNeedMutation.mutate({
                                     clientId: client.id,
                                     needId: need.id,
-                                    data: { status: e.target.value as ClientNeedStatus },
+                                    data: { quantite_kg: nextQty },
                                   })
                                 }
-                                renderValue={(val) => (
-                                  <Chip label={NEED_STATUS_CONFIG[val]?.label || val} size="small" color={statusCfg.color} />
-                                )}
-                              >
-                                {Object.entries(NEED_STATUS_CONFIG).map(([key, cfg]) => (
-                                  <MenuItem key={key} value={key}>
-                                    {cfg.label}
-                                  </MenuItem>
-                                ))}
-                              </Select>
-                            </FormControl>
-                          </TableCell>
-                          <TableCell align="center">
-                            <Tooltip title="Supprimer">
-                              <IconButton
-                                size="small"
-                                color="error"
-                                onClick={() =>
-                                  deleteNeedMutation.mutate({
-                                    clientId: client.id,
-                                    needId: need.id,
-                                  })
-                                }
-                              >
-                                <Trash2 size={15} />
-                              </IconButton>
-                            </Tooltip>
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </Paper>
+                              }}
+                            />
+                            <Typography variant="caption" sx={{ color: '#78847C' }}>
+                              {unitLabel}
+                            </Typography>
+                          </Box>
+                          <FormControl size="small" sx={{ minWidth: 150 }}>
+                            <Select
+                              value={need.status}
+                              onChange={(e) =>
+                                updateNeedMutation.mutate({
+                                  clientId: client.id,
+                                  needId: need.id,
+                                  data: { status: e.target.value as ClientNeedStatus },
+                                })
+                              }
+                              renderValue={(val) => (
+                                <Chip label={NEED_STATUS_CONFIG[val]?.label || val} size="small" color={statusCfg.color} />
+                              )}
+                            >
+                              {Object.entries(NEED_STATUS_CONFIG).map(([key, cfg]) => (
+                                <MenuItem key={key} value={key}>
+                                  {cfg.label}
+                                </MenuItem>
+                              ))}
+                            </Select>
+                          </FormControl>
+                          <Tooltip title="Supprimer">
+                            <IconButton
+                              size="small"
+                              color="error"
+                              onClick={() =>
+                                deleteNeedMutation.mutate({
+                                  clientId: client.id,
+                                  needId: need.id,
+                                })
+                              }
+                            >
+                              <Trash2 size={15} />
+                            </IconButton>
+                          </Tooltip>
+                        </Box>
+                      </Box>
+                      {index < (client.needs || []).length - 1 && <Box sx={{ height: 1, bgcolor: '#E3EAE5', width: '100%' }} />}
+                    </Box>
+                  )
+                })}
+              </Box>
+            </Box>
           )}
 
           {/* Title & Description */}
@@ -570,16 +533,7 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
           </Box>
 
           {/* Search & Filter Toolbar */}
-          <Paper
-            elevation={0}
-            sx={{
-              p: 1.5,
-              mb: 2.5,
-              borderRadius: '12px',
-              bgcolor: '#FFFFFF',
-              border: '1px solid #E3EAE5',
-            }}
-          >
+          <Box sx={{ p: 1.5, mb: 2.5, borderBottom: '1px solid #E3EAE5', width: '100%', minWidth: 0 }}>
             <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap', alignItems: 'center' }}>
               <TextField
                 size="small"
@@ -642,23 +596,8 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                   <MenuItem value="price_asc">Prix (croissant)</MenuItem>
                 </Select>
               </FormControl>
-
-              <ToggleButtonGroup
-                size="small"
-                value={viewMode}
-                exclusive
-                onChange={(_, val) => val && setViewMode(val)}
-                aria-label="Mode d'affichage"
-              >
-                <ToggleButton value="grid" aria-label="Vue grille">
-                  <LayoutGrid size={16} />
-                </ToggleButton>
-                <ToggleButton value="list" aria-label="Vue liste">
-                  <ListIcon size={16} />
-                </ToggleButton>
-              </ToggleButtonGroup>
             </Box>
-          </Paper>
+          </Box>
 
           {/* Selected Products Chips Bar (if any) */}
           {selectedList.length > 0 && (
@@ -680,178 +619,66 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
             </Box>
           )}
 
-          {/* Product Grid / List */}
+          {/* Product List */}
           {catalogLoading ? (
-            <Grid container spacing={2}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0 }}>
               {Array.from({ length: 8 }).map((_, idx) => (
-                <Grid item xs={12} sm={6} md={4} lg={3} key={idx}>
-                  <Skeleton variant="rounded" height={290} sx={{ borderRadius: '14px' }} />
-                </Grid>
+                <Box key={idx}>
+                  <Skeleton variant="rectangular" height={80} sx={{ mb: idx < 7 ? 0 : 1 }} />
+                  {idx < 7 && <Box sx={{ height: 1, bgcolor: '#E3EAE5', width: '100%', my: 1 }} />}
+                </Box>
               ))}
-            </Grid>
-          ) : viewMode === 'grid' ? (
-            <Grid container spacing={2}>
-              {filteredProducts.map((product) => {
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0 }}>
+              {filteredProducts.map((product, index) => {
                 const imgUrl = getProductImageUrl(product.image_url)
                 const isOut = product.quantity <= 0 || product.stock_status === 'rupture'
-                const isLow = product.stock_status === 'faible'
                 const currentQty = getCardQty(product)
                 const isSelected = Boolean(selectedItems[product.id])
-
                 return (
-                  <Grid item xs={12} sm={6} md={4} lg={3} key={product.id}>
-                    <Card
-                      elevation={0}
-                      sx={{
-                        height: '100%',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        borderRadius: '14px',
-                        bgcolor: '#FFFFFF',
-                        border: isSelected ? '1.5px solid #218C35' : '1px solid #E3EAE5',
-                        boxShadow: '0 4px 14px rgba(23, 75, 50, 0.05)',
-                        transition: 'transform 0.22s ease, box-shadow 0.22s ease',
-                        '&:hover': {
-                          transform: 'translateY(-4px)',
-                          boxShadow: '0 14px 28px rgba(23, 75, 50, 0.12)',
-                          '& .dfl-prod-img': {
-                            transform: 'scale(1.06)',
-                          },
-                        },
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          height: 150,
-                          bgcolor: '#FAFCFA',
-                          borderBottom: '1px solid #F0F4F1',
-                          borderTopLeftRadius: '14px',
-                          borderTopRightRadius: '14px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          position: 'relative',
-                          overflow: 'hidden',
-                          p: 1.75,
-                        }}
-                      >
-                        {imgUrl ? (
-                          <Box
-                            component="img"
-                            src={imgUrl}
-                            alt={product.name_fr}
-                            className="dfl-prod-img"
-                            sx={{
-                              maxHeight: '100%',
-                              maxWidth: '100%',
-                              objectFit: 'contain',
-                              transition: 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)',
-                            }}
-                          />
-                        ) : (
-                          <Package size={42} color="#9FB3A6" />
-                        )}
-                        {product.category_name && (
-                          <Chip
-                            label={product.category_name}
-                            size="small"
-                            sx={{
-                              position: 'absolute',
-                              top: 10,
-                              left: 10,
-                              bgcolor: 'rgba(255, 255, 255, 0.94)',
-                              color: '#174B32',
-                              fontWeight: 700,
-                              fontSize: '0.68rem',
-                              border: '1px solid #E3EAE5',
-                            }}
-                          />
-                        )}
-                      </Box>
-
-                      <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', p: 1.75 }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 0.4 }}>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#192B21', lineHeight: 1.3 }}>
-                            {product.name_fr}
-                          </Typography>
-                          {typeof product.selling_price === 'number' && (
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#218C35', whiteSpace: 'nowrap' }}>
-                              {product.selling_price.toFixed(2)} DH / kg
-                            </Typography>
-                          )}
-                        </Box>
-
-                        <Typography variant="caption" sx={{ color: '#78847C', mb: 1 }}>
-                          Unité principale : <strong>kg</strong>
-                        </Typography>
-
-                        {/* Stock Indicator */}
-                        <Box sx={{ mb: 1.5 }}>
-                          {isOut ? (
-                            <Chip
-                              label={`Rupture de stock : 0 ${'kg'}`}
-                              size="small"
-                              sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 700, fontSize: '0.7rem' }}
-                            />
-                          ) : isLow ? (
-                            <Chip
-                              label={`Stock faible : ${product.quantity} ${'kg'}`}
-                              size="small"
-                              sx={{ bgcolor: '#FFF4E5', color: '#B45309', fontWeight: 700, fontSize: '0.7rem' }}
-                            />
-                          ) : (
-                            <Chip
-                              label={`Stock disponible : ${product.quantity} ${'kg'}`}
-                              size="small"
-                              sx={{ bgcolor: '#E8F5E9', color: '#174B32', fontWeight: 700, fontSize: '0.7rem' }}
-                            />
-                          )}
-                        </Box>
-                        {Number((product as any).kg_per_unit || 0) > 0 && (
-                          <Typography variant="caption" sx={{ color: '#78847C', mb: 1, display: 'block' }}>
-                            Équivalent : {(Number(product.quantity || 0) / Number((product as any).kg_per_unit)).toFixed(2)} caisses
-                          </Typography>
-                        )}
-
-                        {Number((product as any).kg_per_unit || 0) > 0 && (
-                          <FormControl size="small" fullWidth sx={{ mb: 1 }}>
-                            <InputLabel>Unité demandée</InputLabel>
-                            <Select
-                              value={getCardUnit(product)}
-                              label="Unité demandée"
-                              onChange={(e) => setCardUnits((prev) => ({ ...prev, [product.id]: e.target.value }))}
-                            >
-                              <MenuItem value="kg">Kilogramme (kg)</MenuItem>
-                              <MenuItem value="caisse">Caisse ({getKgPerUnit(product)} kg)</MenuItem>
-                            </Select>
-                          </FormControl>
-                        )}
-
-                        {/* Quantity Stepper */}
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            border: '1px solid #E3EAE5',
-                            borderRadius: '10px',
-                            px: 0.75,
-                            py: 0.35,
-                            mb: 1.25,
-                            bgcolor: '#FFFFFF',
-                            mt: 'auto',
-                          }}
-                        >
-                          <IconButton
-                            size="small"
-                            disabled={currentQty <= 0.5}
-                            onClick={() => updateCardQty(product, currentQty - 1)}
-                            aria-label="Diminuer la quantité"
-                            sx={{ color: '#174B32' }}
+                  <Box key={product.id}>
+                    <Box sx={{ py: 1.5, px: 1, width: '100%', minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1 }}>
+                          <Avatar
+                            src={imgUrl || undefined}
+                            variant="rounded"
+                            sx={{ width: 56, height: 56, bgcolor: '#FAFCFA', border: '1px solid #E3EAE5' }}
                           >
-                            <Minus size={15} />
-                          </IconButton>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <Package size={20} color="#78847C" />
+                          </Avatar>
+                          <Box>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#192B21' }}>
+                              {product.name_fr}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: '#78847C', display: 'block' }}>
+                              {product.category_name || 'Catalogue'} • Stock : <strong>{Number(product.quantity || 0).toFixed(2)} kg</strong>{Number((product as any).kg_per_unit || 0) > 0 ? ` • ${(Number(product.quantity || 0) / Number((product as any).kg_per_unit)).toFixed(2)} caisses` : ''}
+                            </Typography>
+                            {typeof product.selling_price === 'number' && (
+                              <Typography variant="caption" sx={{ color: '#218C35', fontWeight: 700 }}>
+                                {product.selling_price.toFixed(2)} DH / kg
+                              </Typography>
+                            )}
+                          </Box>
+                        </Box>
+
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                          {Number((product as any).kg_per_unit || 0) > 0 && (
+                            <FormControl size="small" sx={{ minWidth: 120 }}>
+                              <Select
+                                value={getCardUnit(product)}
+                                onChange={(e) => setCardUnits((prev) => ({ ...prev, [product.id]: e.target.value }))}
+                              >
+                                <MenuItem value="kg">kg</MenuItem>
+                                <MenuItem value="caisse">caisse</MenuItem>
+                              </Select>
+                            </FormControl>
+                          )}
+                          <Box sx={{ display: 'flex', alignItems: 'center', border: '1px solid #E3EAE5', borderRadius: '8px', px: 0.5 }}>
+                            <IconButton size="small" disabled={currentQty <= 0.5} onClick={() => updateCardQty(product, currentQty - 1)}>
+                              <Minus size={14} />
+                            </IconButton>
                             <TextField
                               variant="standard"
                               type="text"
@@ -861,152 +688,41 @@ export const ClientNeedsDialog: React.FC<Props> = ({ client, onClose, activityLa
                               InputProps={{ disableUnderline: true }}
                               inputProps={{
                                 inputMode: 'decimal',
-                                style: { textAlign: 'center', width: 52, fontWeight: 700, fontSize: '0.88rem' },
+                                style: { textAlign: 'center', width: 48, fontWeight: 700, fontSize: '0.85rem' },
                               }}
                             />
-                            <Typography variant="caption" sx={{ color: '#78847C', fontWeight: 600 }}>
+                            <Typography variant="caption" sx={{ color: '#78847C', pr: 0.75, fontWeight: 600 }}>
                               {getCardUnit(product)}
                             </Typography>
+                            <IconButton size="small" onClick={() => updateCardQty(product, currentQty + 1)}>
+                              <Plus size={14} />
+                            </IconButton>
                           </Box>
-                          <IconButton
+                          <Button
+                            variant="contained"
                             size="small"
-                            onClick={() => updateCardQty(product, currentQty + 1)}
-                            aria-label="Augmenter la quantité"
-                            sx={{ color: '#174B32' }}
+                            startIcon={<ShoppingCart size={15} />}
+                            onClick={() => handleAddProduct(product)}
+                            sx={{ bgcolor: '#218C35', '&:hover': { bgcolor: '#174B32' } }}
                           >
-                            <Plus size={15} />
-                          </IconButton>
+                            {isSelected ? 'Mettre à jour' : isOut || currentQty > product.quantity ? 'Ajouter (à acheter)' : 'Ajouter'}
+                          </Button>
                         </Box>
-
-                        <Button
-                          fullWidth
-                          variant="contained"
-                          startIcon={isSelected ? <Check size={16} /> : <ShoppingCart size={16} />}
-                          onClick={() => handleAddProduct(product)}
-                          sx={{
-                            borderRadius: '10px',
-                            fontWeight: 700,
-                            textTransform: 'none',
-                            bgcolor: isSelected ? '#174B32' : '#218C35',
-                            color: '#FFFFFF',
-                            boxShadow: 'none',
-                            '&:hover': {
-                              bgcolor: '#174B32',
-                            },
-                          }}
-                        >
-                          {isSelected ? 'Mettre à jour' : isOut || currentQty > product.quantity ? 'Ajouter (à acheter)' : 'Ajouter'}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  </Grid>
-                )
-              })}
-            </Grid>
-          ) : (
-            /* List View Mode */
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
-              {filteredProducts.map((product) => {
-                const imgUrl = getProductImageUrl(product.image_url)
-                const isOut = product.quantity <= 0 || product.stock_status === 'rupture'
-                const currentQty = getCardQty(product)
-                const isSelected = Boolean(selectedItems[product.id])
-                return (
-                  <Paper
-                    key={product.id}
-                    elevation={0}
-                    sx={{
-                      p: 1.5,
-                      borderRadius: '12px',
-                      bgcolor: '#FFFFFF',
-                      border: isSelected ? '1.5px solid #218C35' : '1px solid #E3EAE5',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 2,
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1 }}>
-                      <Avatar
-                        src={imgUrl || undefined}
-                        variant="rounded"
-                        sx={{ width: 56, height: 56, bgcolor: '#FAFCFA', border: '1px solid #E3EAE5' }}
-                      >
-                        <Package size={20} color="#78847C" />
-                      </Avatar>
-                      <Box>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#192B21' }}>
-                          {product.name_fr}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#78847C', display: 'block' }}>
-                          {product.category_name || 'Catalogue'} • Stock : <strong>{Number(product.quantity || 0).toFixed(2)} kg</strong>{Number((product as any).kg_per_unit || 0) > 0 ? ` • ${(Number(product.quantity || 0) / Number((product as any).kg_per_unit)).toFixed(2)} caisses` : ''}
-                        </Typography>
-                        {typeof product.selling_price === 'number' && (
-                          <Typography variant="caption" sx={{ color: '#218C35', fontWeight: 700 }}>
-                            {product.selling_price.toFixed(2)} DH / kg
-                          </Typography>
-                        )}
                       </Box>
                     </Box>
-
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      {Number((product as any).kg_per_unit || 0) > 0 && (
-                        <FormControl size="small" sx={{ minWidth: 120 }}>
-                          <Select
-                            value={getCardUnit(product)}
-                            onChange={(e) => setCardUnits((prev) => ({ ...prev, [product.id]: e.target.value }))}
-                          >
-                            <MenuItem value="kg">kg</MenuItem>
-                            <MenuItem value="caisse">caisse</MenuItem>
-                          </Select>
-                        </FormControl>
-                      )}
-                      <Box sx={{ display: 'flex', alignItems: 'center', border: '1px solid #E3EAE5', borderRadius: '8px', px: 0.5 }}>
-                        <IconButton size="small" disabled={currentQty <= 0.5} onClick={() => updateCardQty(product, currentQty - 1)}>
-                          <Minus size={14} />
-                        </IconButton>
-                        <TextField
-                          variant="standard"
-                          type="text"
-                          value={getCardQtyInput(product)}
-                          onChange={(e) => handleQtyTextChange(product, e.target.value)}
-                          onBlur={() => handleQtyBlur(product)}
-                          InputProps={{ disableUnderline: true }}
-                          inputProps={{
-                            inputMode: 'decimal',
-                            style: { textAlign: 'center', width: 48, fontWeight: 700, fontSize: '0.85rem' },
-                          }}
-                        />
-                        <Typography variant="caption" sx={{ color: '#78847C', pr: 0.75, fontWeight: 600 }}>
-                          {getCardUnit(product)}
-                        </Typography>
-                        <IconButton size="small" onClick={() => updateCardQty(product, currentQty + 1)}>
-                          <Plus size={14} />
-                        </IconButton>
-                      </Box>
-                      <Button
-                        variant="contained"
-                        size="small"
-                        startIcon={<ShoppingCart size={15} />}
-                        onClick={() => handleAddProduct(product)}
-                        sx={{ bgcolor: isSelected ? '#174B32' : '#218C35', '&:hover': { bgcolor: '#174B32' } }}
-                      >
-                        {isSelected ? 'Mettre à jour' : isOut || currentQty > product.quantity ? 'Ajouter (à acheter)' : 'Ajouter'}
-                      </Button>
-                    </Box>
-                  </Paper>
+                    {index < filteredProducts.length - 1 && <Box sx={{ height: 1, bgcolor: '#E3EAE5', width: '100%' }} />}
+                  </Box>
                 )
               })}
             </Box>
           )}
 
           {!catalogLoading && filteredProducts.length === 0 && (
-            <Paper elevation={0} sx={{ p: 4, textAlign: 'center', borderRadius: '12px', border: '1px solid #E3EAE5', bgcolor: '#FFFFFF' }}>
+            <Box sx={{ p: 4, textAlign: 'center', width: '100%', minWidth: 0 }}>
               <Typography variant="body2" sx={{ color: '#78847C' }}>
                 Aucun produit ne correspond à votre recherche.
               </Typography>
-            </Paper>
+            </Box>
           )}
         </DialogContent>
 

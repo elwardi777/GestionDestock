@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Box,
@@ -13,6 +13,8 @@ import {
   Divider,
   Skeleton,
   Typography,
+  useTheme,
+  useMediaQuery,
 } from '@mui/material'
 import { Calendar, Eye, MapPin, Package, ShoppingBag, Truck } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -20,6 +22,9 @@ import { ordersApi } from '../../../services/api'
 import StatusChip from '../../../components/common/StatusChip'
 import { formatCurrency } from '../../../utils/currency'
 import { useLiveSync } from '../../../ws'
+import MobilePagination from '../../../components/pagination/MobilePagination'
+
+const ITEMS_PER_PAGE = 6
 
 const UI = {
   primary: '#087A3D',
@@ -38,6 +43,9 @@ const ClientOrdersSection: React.FC = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null)
+  const [mobilePage, setMobilePage] = useState(1)
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
 
   const { data, isLoading } = useQuery({
     queryKey: ['my-orders'],
@@ -50,6 +58,14 @@ const ClientOrdersSection: React.FC = () => {
   })
 
   const orders: any[] = data?.orders || []
+  const totalMobilePages = Math.ceil(orders.length / ITEMS_PER_PAGE)
+  const visibleOrders = isMobile
+    ? orders.slice((mobilePage - 1) * ITEMS_PER_PAGE, mobilePage * ITEMS_PER_PAGE)
+    : orders
+
+  useEffect(() => {
+    setMobilePage(1)
+  }, [orders.length])
 
   return (
     <>
@@ -128,7 +144,7 @@ const ClientOrdersSection: React.FC = () => {
             </Box>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {orders.map((order) => {
+              {visibleOrders.map((order) => {
                 const itemCount = Array.isArray(order.items) ? order.items.length : 0
                 const isTrackable = TRACKING_STEPS.includes(order.status)
                 return (
@@ -222,6 +238,14 @@ const ClientOrdersSection: React.FC = () => {
               })}
             </Box>
           )}
+
+          <MobilePagination
+            currentPage={mobilePage}
+            totalPages={totalMobilePages}
+            onPageChange={setMobilePage}
+            totalItems={orders.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+          />
         </CardContent>
       </Card>
 

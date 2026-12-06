@@ -19,6 +19,7 @@ import {
 } from '@mui/material'
 import { Leaf, Pencil, Trash2 } from 'lucide-react'
 import { Product } from '../../../types'
+import MobilePagination from '../../../components/pagination/MobilePagination'
 
 interface ProductsTableProps {
   products: Product[]
@@ -404,15 +405,26 @@ const ProductsTable: React.FC<ProductsTableProps> = ({
 }) => {
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(25)
+  const [mobilePage, setMobilePage] = useState(1)
+  const itemsPerPage = 6
 
   useEffect(() => {
     setPage(0)
+    setMobilePage(1)
   }, [products.length])
 
   const paginatedProducts = useMemo(() => {
     const start = page * rowsPerPage
     return products.slice(start, start + rowsPerPage)
   }, [products, page, rowsPerPage])
+
+  const paginatedMobileProducts = useMemo(() => {
+    const start = (mobilePage - 1) * itemsPerPage
+    const end = start + itemsPerPage
+    return products.slice(start, end)
+  }, [products, mobilePage, itemsPerPage])
+
+  const totalMobilePages = Math.ceil(products.length / itemsPerPage)
 
   const showSkeleton = isLoading && products.length === 0
 
@@ -581,18 +593,27 @@ const ProductsTable: React.FC<ProductsTableProps> = ({
             Aucun produit trouvé
           </Card>
         ) : (
-          paginatedProducts.map((product, index) => (
+          paginatedMobileProducts.map((product, index) => (
             <ProductMobileCard
               key={product.id}
               product={product}
               apiUrl={apiUrl}
-              priority={page === 0 && index < 6}
+              priority={mobilePage === 1 && index < 6}
               onEdit={onEdit}
               onDelete={onDelete}
             />
           ))
         )}
       </Box>
+
+      {/* Mobile Pagination */}
+      <MobilePagination
+        currentPage={mobilePage}
+        totalPages={totalMobilePages}
+        onPageChange={setMobilePage}
+        totalItems={products.length}
+        itemsPerPage={itemsPerPage}
+      />
     </>
   )
 }

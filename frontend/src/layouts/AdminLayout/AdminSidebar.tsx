@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
   Drawer,
@@ -125,7 +125,30 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
   const isMobile = useMediaQuery(theme.breakpoints.down('md'))
   const { user, hasPermission, logout } = useAuth()
   const [logoHovered, setLogoHovered] = useState(false)
-  const [achatsExpanded, setAchatsExpanded] = useState(() => location.pathname.startsWith('/admin/achats'))
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(() => ({
+    '/admin/achats': location.pathname.startsWith('/admin/achats'),
+  }))
+
+  // Auto-expand parent when navigating to a child page
+  useEffect(() => {
+    NAV_SECTIONS.forEach((section) => {
+      section.items.forEach((item) => {
+        if (item.children && item.children.length > 0) {
+          const hasActiveChild = item.children.some((child) =>
+            child.path === '/admin/achats'
+              ? location.pathname === '/admin/achats'
+              : location.pathname.startsWith(child.path)
+          )
+          if (hasActiveChild) {
+            setExpandedItems((prev) => ({
+              ...prev,
+              [item.path]: true,
+            }))
+          }
+        }
+      })
+    })
+  }, [location.pathname])
 
   const handleToggleOrClose = () => {
     if (isMobile) {
@@ -352,7 +375,7 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
                 {visibleItems.map((item) => {
                   const active = isActive(item.path)
                   const hasChildren = Boolean(item.children && item.children.length > 0)
-                  const expanded = hasChildren && (achatsExpanded || location.pathname.startsWith(item.path))
+                  const expanded = hasChildren && expandedItems[item.path]
 
                   return (
                     <React.Fragment key={item.path}>
@@ -365,10 +388,26 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
                         <ListItemButton
                           onClick={() => {
                             if (hasChildren && !collapsed) {
-                              setAchatsExpanded((prev) => !prev)
+                              const isCurrentlyInSection = location.pathname.startsWith(item.path)
+                              if (isCurrentlyInSection) {
+                                // Already in this section, just toggle expansion
+                                setExpandedItems((prev) => ({
+                                  ...prev,
+                                  [item.path]: !prev[item.path],
+                                }))
+                              } else {
+                                // Not in this section, navigate and expand
+                                navigate(item.path)
+                                setExpandedItems((prev) => ({
+                                  ...prev,
+                                  [item.path]: true,
+                                }))
+                                onClose()
+                              }
+                            } else {
+                              navigate(item.path)
+                              onClose()
                             }
-                            navigate(item.path)
-                            onClose()
                           }}
                           sx={{
                             mx: collapsed ? 1 : 1.5,
@@ -408,9 +447,31 @@ const AdminSidebar: React.FC<Props> = ({ open, onClose, width, collapsed, onTogg
                                 }}
                               />
                               {hasChildren && (
-                                <Box sx={{ display: 'flex', alignItems: 'center', opacity: 0.8 }}>
-                                  {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                                </Box>
+                                <Tooltip title={expanded ? 'Fermer' : 'Ouvrir'} placement="right" arrow>
+                                  <Box
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      setExpandedItems((prev) => ({
+                                        ...prev,
+                                        [item.path]: !prev[item.path],
+                                      }))
+                                    }}
+                                    sx={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      opacity: 0.8,
+                                      cursor: 'pointer',
+                                      p: 0.5,
+                                      borderRadius: '4px',
+                                      '&:hover': {
+                                        bgcolor: 'rgba(255,255,255,0.1)',
+                                        opacity: 1,
+                                      },
+                                    }}
+                                  >
+                                    {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                                  </Box>
+                                </Tooltip>
                               )}
                             </>
                           )}

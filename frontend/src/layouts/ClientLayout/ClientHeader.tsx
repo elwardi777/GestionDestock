@@ -37,6 +37,31 @@ const FALLBACK_MEGA_CATS = [
 
 const CITIES = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Fès', 'Agadir']
 const ANNOUNCEMENT_DISMISSED_KEY = 'dfl_announcement_dismissed'
+const ANNOUNCEMENT_INTERVAL_MS = 3500
+
+const ANNOUNCEMENTS = [
+  {
+    id: 'freshness',
+    text: 'La fraîcheur au quotidien, livrée à votre porte (gratuite dès 200 DH).',
+    href: '/produits',
+    cta: 'Découvrez notre sélection →',
+    Icon: Truck,
+  },
+  {
+    id: 'promos',
+    text: 'Des prix frais sur les fruits et légumes de saison, jusqu’à -30%.',
+    href: '/produits?promo=true',
+    cta: 'Voir les promotions →',
+    Icon: Tag,
+  },
+  {
+    id: 'baskets',
+    text: 'Paniers prêts à cuisiner, composés chaque matin pour toute la famille.',
+    href: '/produits?category=paniers-prets',
+    cta: 'Découvrir les paniers →',
+    Icon: ShoppingBasket,
+  },
+]
 
 const ClientHeader: React.FC = () => {
   const navigate = useNavigate()
@@ -53,6 +78,7 @@ const ClientHeader: React.FC = () => {
     () => localStorage.getItem(ANNOUNCEMENT_DISMISSED_KEY) !== 'true'
   )
   const [announcementClosing, setAnnouncementClosing] = useState(false)
+  const [announcementIndex, setAnnouncementIndex] = useState(0)
   const menuRef = useRef<HTMLDivElement>(null)
   const accountRef = useRef<HTMLDivElement>(null)
   const closeTimerRef = useRef<number | null>(null)
@@ -74,6 +100,15 @@ const ClientHeader: React.FC = () => {
       setAnnouncementClosing(false)
     }, 260)
   }
+
+  useEffect(() => {
+    if (!announcementVisible) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const id = window.setInterval(() => {
+      setAnnouncementIndex((current) => (current + 1) % ANNOUNCEMENTS.length)
+    }, ANNOUNCEMENT_INTERVAL_MS)
+    return () => window.clearInterval(id)
+  }, [announcementVisible])
 
   useEffect(() => {
     const outside = (event: MouseEvent) => {
@@ -151,14 +186,21 @@ const ClientHeader: React.FC = () => {
     await logout()
   }
 
+  const announcement = ANNOUNCEMENTS[announcementIndex]
+  const AnnouncementIcon = announcement.Icon
+
   return (
     <>
       {announcementVisible && (
         <div className={`announcement${announcementClosing ? ' announcement--closing' : ''}`}>
-          <div className="announcement-content">
-            <Truck size={14} />
-            <span>La fraîcheur au quotidien, livrée à votre porte (gratuite dès 200 DH).</span>
-            <Link to="/produits">Découvrez notre sélection →</Link>
+          <div
+            key={announcement.id}
+            className="announcement-content"
+            aria-live="polite"
+          >
+            <AnnouncementIcon size={14} />
+            <span>{announcement.text}</span>
+            <Link to={announcement.href}>{announcement.cta}</Link>
           </div>
           <button
             type="button"

@@ -321,41 +321,6 @@ const ClientProfilePage: React.FC<{ initialSection?: SectionKey }> = ({ initialS
               </CardContent>
             </Card>
 
-            {/* Résumé du compte */}
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' },
-                gap: 1.5,
-              }}
-            >
-              {[
-                { label: 'Total commandes', value: stats.total },
-                { label: 'Commandes livrées', value: stats.delivered },
-                { label: 'En cours', value: stats.inProgress },
-                { label: 'Total des achats', value: formatCurrency(stats.totalSpent) },
-              ].map((s) => (
-                <Card
-                  key={s.label}
-                  elevation={0}
-                  sx={{ bgcolor: UI.white, border: `1px solid ${UI.border}`, borderRadius: '14px' }}
-                >
-                  <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                    <Typography variant="caption" sx={{ color: UI.textSecondary, fontWeight: 600, display: 'block', mb: 0.5 }}>
-                      {s.label}
-                    </Typography>
-                    {ordersLoading ? (
-                      <Skeleton width="60%" height={28} />
-                    ) : (
-                      <Typography variant="h6" sx={{ fontWeight: 700, color: UI.darkGreen }}>
-                        {s.value}
-                      </Typography>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-            </Box>
-
             {/* Section: Mon Profil */}
             {activeSection === 'profile' && (
               <Card elevation={0} sx={{ bgcolor: UI.white, border: `1px solid ${UI.border}`, borderRadius: '18px' }}>

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AppBar,
   Avatar,
@@ -116,6 +116,10 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
   const [profileOpen, setProfileOpen] = useState(false)
   const [profileForm, setProfileForm] = useState({ full_name: '', phone: '' })
   const notifBellRef = React.useRef<HTMLButtonElement | null>(null)
+  const [prevUnreadCount, setPrevUnreadCount] = useState(0)
+  const [animatedCount, setAnimatedCount] = useState(0)
+  const [badgeAnimated, setBadgeAnimated] = useState(false)
+  const animationRef = React.useRef<number | null>(null)
 
   const updateProfileMutation = useMutation({
     mutationFn: (data: { full_name: string; phone: string }) => authApi.updateMe(data),
@@ -152,6 +156,54 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
     () => (Array.isArray(notifications) ? notifications.filter((n: any) => !n.is_read).length : 0),
     [notifications]
   )
+
+  // Ensure animatedCount is always in sync with unreadCount
+  useEffect(() => {
+    setAnimatedCount(unreadCount)
+  }, [unreadCount])
+
+  // Smooth number counting animation when count increases
+  useEffect(() => {
+    if (unreadCount > prevUnreadCount) {
+      setBadgeAnimated(true)
+      const timer = setTimeout(() => setBadgeAnimated(false), 800)
+
+      // Smooth counting animation
+      const duration = 600
+      const startTime = performance.now()
+      const startValue = prevUnreadCount
+      const endValue = unreadCount
+
+      const animateCount = (currentTime: number) => {
+        const elapsed = currentTime - startTime
+        const progress = Math.min(elapsed / duration, 1)
+        // Easing function: easeOutExpo
+        const easeOutExpo = (t: number) => t === 1 ? 1 : 1 - Math.pow(2, -10 * t)
+        const easedProgress = easeOutExpo(progress)
+        const currentValue = Math.round(startValue + (endValue - startValue) * easedProgress)
+        setAnimatedCount(currentValue)
+
+        if (progress < 1) {
+          animationRef.current = requestAnimationFrame(animateCount)
+        } else {
+          setAnimatedCount(endValue)
+        }
+      }
+
+      animationRef.current = requestAnimationFrame(animateCount)
+
+      setPrevUnreadCount(unreadCount)
+
+      return () => {
+        clearTimeout(timer)
+        if (animationRef.current) {
+          cancelAnimationFrame(animationRef.current)
+        }
+      }
+    } else {
+      setPrevUnreadCount(unreadCount)
+    }
+  }, [unreadCount, prevUnreadCount])
 
   const filteredRoutes = useMemo(() => {
     const allowed = QUICK_ROUTES.filter((r) => !r.permission || hasPermission(r.permission, 'view'))
@@ -605,6 +657,7 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
               borderRadius: '10px',
               width: 38,
               height: 38,
+              position: 'relative',
               '&:hover': {
                 color: COLORS.primaryGreen,
                 bgcolor: isDark ? 'rgba(34,197,94,0.15)' : COLORS.lightGreen,
@@ -612,14 +665,54 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
             }}
           >
             <Badge
-              badgeContent={unreadCount}
+              badgeContent={unreadCount > 9 ? '9+' : animatedCount}
               color="error"
+              invisible={unreadCount === 0}
               sx={{
                 '& .MuiBadge-badge': {
-                  fontSize: '0.68rem',
+                  fontSize: '0.65rem',
                   fontWeight: 700,
                   minWidth: 18,
                   height: 18,
+                  padding: '0 4px',
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  position: 'absolute',
+                  top: 2,
+                  right: 2,
+                  transform: 'translate(50%, -50%)',
+                  ...(badgeAnimated && {
+                    animation: 'badge-pop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+                    '@keyframes badge-pop': {
+                      '0%': {
+                        transform: 'translate(50%, -50%) scale(0.5)',
+                        opacity: 0,
+                      },
+                      '50%': {
+                        transform: 'translate(50%, -50%) scale(1.3)',
+                        opacity: 1,
+                      },
+                      '70%': {
+                        transform: 'translate(50%, -50%) scale(0.95)',
+                      },
+                      '100%': {
+                        transform: 'translate(50%, -50%) scale(1)',
+                      },
+                    },
+                  }),
+                  ...(unreadCount > 0 && {
+                    animation: 'badge-pulse 2s ease-in-out infinite',
+                    '@keyframes badge-pulse': {
+                      '0%, 100%': {
+                        boxShadow: '0 0 0 0 rgba(211, 47, 47, 0.4)',
+                      },
+                      '50%': {
+                        boxShadow: '0 0 0 6px rgba(211, 47, 47, 0)',
+                      },
+                    },
+                  }),
                 },
               }}
             >
@@ -671,11 +764,17 @@ const AdminHeader: React.FC<Props> = ({ onMenuClick }) => {
               notifications.slice(0, 15).map((n: any) => (
                 <Box
                   key={n.id}
-                  onClick={() => !n.is_read && markReadMutation.mutate(n.id)}
+                  onClick={() => {
+                    if (!n.is_read) markReadMutation.mutate(n.id)
+                    if (n.entity_id) {
+                      setNotifAnchor(null)
+                      navigate(`/admin/orders?detailOrderId=${n.entity_id}`)
+                    }
+                  }}
                   sx={{
                     px: 2,
                     py: 1.35,
-                    cursor: n.is_read ? 'default' : 'pointer',
+                    cursor: n.entity_id || !n.is_read ? 'pointer' : 'default',
                     bgcolor: n.is_read
                       ? 'transparent'
                       : isDark
