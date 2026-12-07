@@ -642,7 +642,6 @@ const ProductDetailPage: React.FC = () => {
                 <Box sx={{ display: 'grid', rowGap: 0.9 }}>
                   <Typography sx={{ color: '#1F2937', fontSize: '0.9rem' }}><strong>Catégorie :</strong> {product.category_name || 'Fruits & Légumes'}</Typography>
                   <Typography sx={{ color: '#1F2937', fontSize: '0.9rem' }}><strong>Unité de vente :</strong> {product.unit}</Typography>
-                  <Typography sx={{ color: '#1F2937', fontSize: '0.9rem' }}><strong>Disponibilité :</strong> {isOutOfStock ? 'Rupture' : `${maxStock} ${product.unit}`}</Typography>
                   <Typography sx={{ color: '#1F2937', fontSize: '0.9rem' }}><strong>Conservation :</strong> À conserver dans un endroit frais et sec ou au réfrigérateur.</Typography>
                 </Box>
               )}

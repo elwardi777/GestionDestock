@@ -229,15 +229,15 @@ const ClientFavorisPage: React.FC = () => {
                         transition: 'transform 200ms ease, box-shadow 200ms ease',
                         '&:hover': {
                           background: 'linear-gradient(135deg, #065F30 0%, #043924 100%)',
-                          transform: available ? 'translateY(-1px) scale(1.01)' : 'none',
-                          boxShadow: available ? '0 6px 16px rgba(8, 122, 61, 0.3)' : 'none',
+                          transform: 'translateY(-1px) scale(1.01)',
+                          boxShadow: '0 6px 16px rgba(8, 122, 61, 0.3)',
                         },
                         '&:active': {
-                          transform: available ? 'scale(0.98)' : 'none',
+                          transform: 'scale(0.98)',
                         },
                       }}
                     >
-                      {!available ? 'Indisponible' : isJustAdded ? 'Ajouté au panier' : 'Ajouter au panier'}
+                      {isJustAdded ? 'Ajouté au panier' : 'Ajouter au panier'}
                     </Button>
                   </CardContent>
                 </Card>
