@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Box } from '@mui/material'
 import { useCart } from '../../contexts/CartContext'
 import { COLORS } from '../../theme/theme'
@@ -7,6 +7,30 @@ const CART_LOGO = '/store-assets/eco-shopping-cart-logo-design-green-market-icon
 
 const FloatingCartButton: React.FC = () => {
   const { totalItems, openDrawer } = useCart()
+  const [impactTick, setImpactTick] = useState(0)
+  const [isImpacting, setIsImpacting] = useState(false)
+  const impactTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const handleImpact = () => {
+      setIsImpacting(true)
+      setImpactTick((t) => t + 1)
+      if (impactTimerRef.current) {
+        window.clearTimeout(impactTimerRef.current)
+      }
+      impactTimerRef.current = window.setTimeout(() => {
+        setIsImpacting(false)
+      }, 450)
+    }
+
+    window.addEventListener('dfl:cart-impact', handleImpact)
+    return () => {
+      window.removeEventListener('dfl:cart-impact', handleImpact)
+      if (impactTimerRef.current) {
+        window.clearTimeout(impactTimerRef.current)
+      }
+    }
+  }, [])
 
   return (
     <Box
@@ -28,6 +52,7 @@ const FloatingCartButton: React.FC = () => {
       <Box
         component="button"
         type="button"
+        data-floating-cart-target="true"
         onClick={openDrawer}
         aria-label={`Votre panier, ${totalItems} article${totalItems > 1 ? 's' : ''}`}
         sx={{
@@ -40,6 +65,13 @@ const FloatingCartButton: React.FC = () => {
           border: 'none',
           cursor: 'pointer',
           transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+          '@keyframes dflCartImpact': {
+            '0%': { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 rgba(32, 199, 106, 0))' },
+            '35%': { transform: 'scale(1.18) translateY(-4px)', filter: 'drop-shadow(0 0 14px rgba(32, 199, 106, 0.8))' },
+            '65%': { transform: 'scale(0.94) translateY(1px)', filter: 'drop-shadow(0 0 8px rgba(32, 199, 106, 0.45))' },
+            '100%': { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 rgba(32, 199, 106, 0))' },
+          },
+          animation: isImpacting ? 'dflCartImpact 440ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
           '&:hover': {
             transform: 'scale(1.08)',
           },
@@ -48,6 +80,7 @@ const FloatingCartButton: React.FC = () => {
           },
           '@media (prefers-reduced-motion: reduce)': {
             transition: 'none',
+            animation: 'none',
           },
         }}
       >
@@ -66,7 +99,7 @@ const FloatingCartButton: React.FC = () => {
       </Box>
 
       <Box
-        key={totalItems}
+        key={`${totalItems}-${impactTick}`}
         sx={{
           position: 'absolute',
           top: -4,

@@ -1,10 +1,12 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Leaf, ShieldCheck, Sprout, Truck } from 'lucide-react'
+import { Skeleton } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { API_URL, productsApi, categoriesApi, promotionsApi } from '../../../services/api'
 import { Product } from '../../../types'
 import ProductCarousel from '../../../components/products/ProductCarousel'
+import ProductCard from '../../../components/cards/ProductCard'
 import { RevealOnScroll } from '../../../components/common/Motion'
 
 const STORE_CATEGORY_ASSETS: Record<string, string> = {
@@ -25,7 +27,7 @@ const HomePage: React.FC = () => {
 
   const { data: productsData, isLoading: prodsLoading } = useQuery({
     queryKey: ['public-products-all-home'],
-    queryFn: () => productsApi.listPublic({ limit: 50 }).then((r) => r.data),
+    queryFn: () => productsApi.listPublic({ limit: 0 }).then((r) => r.data),
   })
 
   const { data: activePromos } = useQuery({
@@ -33,14 +35,16 @@ const HomePage: React.FC = () => {
     queryFn: () => promotionsApi.activePublic().then((r) => r.data),
   })
 
-  const allProducts: Product[] = productsData?.products || []
+  const allProducts: Product[] = useMemo(() => {
+    const raw: Product[] = productsData?.products || []
+    const seen = new Set<string>()
+    return raw.filter((p) => {
+      if (!p?.id || seen.has(p.id)) return false
+      seen.add(p.id)
+      return true
+    })
+  }, [productsData])
   const categories = categoriesData || []
-
-  const getProductsByCatSlug = (slug: string) => {
-    const cat = categories.find((c: any) => c.slug === slug)
-    if (!cat) return []
-    return allProducts.filter((p) => p.category_id === cat.id)
-  }
 
   const topPromo = (activePromos || [])[0]
   const promoDiscount = topPromo?.type === 'percentage' ? Number(topPromo.value) : undefined
@@ -79,7 +83,7 @@ const HomePage: React.FC = () => {
         </div>
 
         <div className="shell hero-cinematic-inner">
-          <div className="hero-cinematic-content" style={{ transform: 'translateY(-30px)' }}>
+          <div className="hero-cinematic-content">
             <p className="hero-cinematic-eyebrow dfl-stagger-1">
               <Leaf size={13} />
               Du marché à votre table
@@ -188,37 +192,68 @@ const HomePage: React.FC = () => {
         </section>
       </RevealOnScroll>
 
-      {/* Carousel 2: Fruits & Légumes */}
-      <ProductCarousel
-        title="Vos favoris du marché"
-        products={[...getProductsByCatSlug('fruits'), ...getProductsByCatSlug('legumes')]}
-        isLoading={prodsLoading}
-        seeAllPath="/produits?category=fruits"
-        continuousAutoplay
-      />
+      {/* All Products: Vos favoris du marché */}
+      <section className="sf-section">
+        <div className="section-heading">
+          <div>
+            <h2>Vos favoris du marché</h2>
+          </div>
+          <div className="section-actions">
+            <Link to="/produits" className="see-all">
+              Tout voir <ArrowRight size={13} />
+            </Link>
+          </div>
+        </div>
+
+        {prodsLoading ? (
+          <div className="home-all-products-grid">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i}>
+                <Skeleton variant="rounded" height={290} sx={{ borderRadius: 1.5 }} />
+              </div>
+            ))}
+          </div>
+        ) : allProducts.length === 0 ? (
+          <div className="empty-state">
+            <Leaf />
+            <h3>Aucun produit disponible</h3>
+            <p>De nouveaux produits frais arrivent bientôt sur votre marché.</p>
+          </div>
+        ) : (
+          <div className="home-all-products-grid">
+            {allProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                discountPercent={promoDiscount}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Why DFL Fresh */}
       <RevealOnScroll delayMs={60}>
-        <section className="sf-section">
+        <section className="sf-section why-section">
         <div className="section-heading">
           <h2>Le frais, en toute confiance</h2>
         </div>
         <div className="why-grid">
-          <div>
+          <div className="why-card">
             <Sprout size={28} color="#238b32" />
             <h3>Le goût de la saison</h3>
             <p>
               Des produits qui suivent le rythme des saisons, pour retrouver le vrai goût des bonnes choses.
             </p>
           </div>
-          <div>
+          <div className="why-card">
             <Leaf size={28} color="#238b32" />
             <h3>Une sélection soignée</h3>
             <p>
               La qualité et la fraîcheur au cœur de chaque choix, du marché jusqu’à votre table.
             </p>
           </div>
-          <div>
+          <div className="why-card">
             <ShieldCheck size={28} color="#238b32" />
             <h3>Le plaisir, simplement</h3>
             <p>

@@ -162,14 +162,8 @@ const ProductDetailPage: React.FC = () => {
     )
   }
 
-  const maxStock = Math.max(0, Number(product.quantity || 0))
-  const isOutOfStock = !product.is_active || maxStock <= 0 || product.stock_status === 'rupture'
-  const isLowStock = !isOutOfStock && product.stock_status === 'faible'
   const relatedProducts = (relatedData?.products || []).filter((p: Product) => p.id !== product.id)
   const fav = isFavorite(product.id)
-  const stockLabel = isOutOfStock ? 'Rupture' : isLowStock ? 'Stock faible' : 'En stock'
-  const stockBg = isOutOfStock ? '#FDECEC' : isLowStock ? '#FFF4E5' : '#E8F5ED'
-  const stockColor = isOutOfStock ? '#C62828' : isLowStock ? '#B45309' : '#176B45'
   const isWeightBased = product.unit === 'kg'
   const stepSize = isWeightBased ? 0.5 : 1
 
@@ -179,7 +173,6 @@ const ProductDetailPage: React.FC = () => {
   }
 
   const handleAddToBag = () => {
-    if (isOutOfStock || qty > maxStock) return
     addItem(product, qty)
     enqueueSnackbar(`${qty} × ${product.name_fr} ajouté au panier`, { variant: 'success' })
     openDrawer()
@@ -419,7 +412,7 @@ const ProductDetailPage: React.FC = () => {
           </Grid>
 
           <Grid item xs={12} md={6} className="dfl-stagger-1">
-            <Box sx={{ maxWidth: 700, ml: { md: 0 }, mr: 'auto' }}>
+            <Box sx={{ maxWidth: 700, mx: { xs: 'auto', md: 0 }, textAlign: { xs: 'center', md: 'left' } }}>
               {product.category_name && (
                 <Chip
                   label={product.category_name}
@@ -463,40 +456,20 @@ const ProductDetailPage: React.FC = () => {
                 </Typography>
               )}
 
-              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, my: 1.5, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: { xs: 'center', md: 'flex-start' }, gap: 1, my: 1.5, flexWrap: 'wrap' }}>
                 <Typography sx={{ fontWeight: 800, color: '#176B45', fontSize: { xs: '2rem', md: '2.2rem' }, lineHeight: 1 }}>
                   {product.selling_price.toFixed(2)} DH
                 </Typography>
                 <Typography sx={{ color: '#6B7280', fontWeight: 600, fontSize: '1rem' }}>/ {product.unit}</Typography>
               </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 2, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: { xs: 'center', md: 'flex-start' }, gap: 1, mb: 2, flexWrap: 'wrap' }}>
                 <Typography sx={{ color: '#6B7280', fontWeight: 500, fontSize: '0.95rem' }}>
                   Total pour {qty} {product.unit}:
                 </Typography>
                 <Typography sx={{ fontWeight: 700, color: '#176B45', fontSize: '1.3rem' }}>
                   {(product.selling_price * qty).toFixed(2)} DH
                 </Typography>
-              </Box>
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 2.25, flexWrap: 'wrap' }}>
-                <Chip
-                  label={stockLabel}
-                  size="small"
-                  sx={{
-                    fontWeight: 700,
-                    bgcolor: stockBg,
-                    color: stockColor,
-                    borderRadius: '8px',
-                    fontSize: '0.76rem',
-                    '& .MuiChip-label': { px: 1.2 },
-                  }}
-                />
-                {!isOutOfStock && (
-                  <Typography sx={{ color: '#6B7280', fontWeight: 600, fontSize: '0.84rem' }}>
-                    {maxStock} {product.unit} disponible{maxStock > 1 ? 's' : ''}
-                  </Typography>
-                )}
               </Box>
 
               <Box
@@ -532,7 +505,7 @@ const ProductDetailPage: React.FC = () => {
                   >
                     <IconButton
                       size="small"
-                      disabled={isOutOfStock || qty <= stepSize}
+                      disabled={qty <= stepSize}
                       onClick={() => setQty((q) => Math.max(stepSize, parseFloat((q - stepSize).toFixed(2))))}
                       aria-label="Diminuer la quantité"
                       sx={{ color: '#1F2937' }}
@@ -544,8 +517,7 @@ const ProductDetailPage: React.FC = () => {
                     </Typography>
                     <IconButton
                       size="small"
-                      disabled={isOutOfStock || qty >= maxStock}
-                      onClick={() => setQty((q) => Math.min(maxStock, parseFloat((q + stepSize).toFixed(2))))}
+                      onClick={() => setQty((q) => parseFloat((q + stepSize).toFixed(2)))}
                       aria-label="Augmenter la quantité"
                       sx={{ color: '#1F2937' }}
                     >
@@ -555,7 +527,6 @@ const ProductDetailPage: React.FC = () => {
 
                   <Button
                     variant="contained"
-                    disabled={isOutOfStock}
                     startIcon={<ShoppingBasket size={18} />}
                     onClick={handleAddToBag}
                     sx={{
@@ -573,9 +544,7 @@ const ProductDetailPage: React.FC = () => {
                       '&:hover': { bgcolor: '#064B35' },
                     }}
                   >
-                    {isOutOfStock
-                      ? 'Produit indisponible'
-                      : `Ajouter au panier — ${(product.selling_price * qty).toFixed(2)} DH`}
+                    {`Ajouter au panier — ${(product.selling_price * qty).toFixed(2)} DH`}
                   </Button>
                 </Box>
 

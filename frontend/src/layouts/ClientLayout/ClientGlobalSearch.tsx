@@ -155,7 +155,7 @@ const ClientGlobalSearch: React.FC<Props> = ({ categories }) => {
   const totalCount = products.length + matchedCategories.length + promotions.length + matchedPages.length
 
   return (
-    <Box ref={containerRef} sx={{ position: 'relative', flex: 1, maxWidth: { xs: '100%', md: 480 }, mx: { md: 'auto' }, minWidth: 0 }}>
+    <Box ref={containerRef} sx={{ position: 'relative', flex: 1, maxWidth: '100%', mx: 0, minWidth: 0 }}>
       <form
         className="search-form"
         role="search"
@@ -329,7 +329,6 @@ const ClientGlobalSearch: React.FC<Props> = ({ categories }) => {
                   Produits
                 </Typography>
                 {products.map((p) => {
-                  const available = p.is_active && p.quantity > 0
                   return (
                     <Box
                       key={p.id}
@@ -361,21 +360,17 @@ const ClientGlobalSearch: React.FC<Props> = ({ categories }) => {
                         <Typography variant="caption" sx={{ color: '#087A3D', fontWeight: 700 }}>
                           {formatCurrency(p.selling_price)} / {p.unit}
                         </Typography>
-                        {!available && (
-                          <Chip label="Rupture" size="small" sx={{ ml: 1, height: 18, fontSize: '0.65rem', bgcolor: '#FDECEC', color: '#C62828' }} />
-                        )}
                       </Box>
                       <IconButton
                         size="small"
-                        disabled={!available}
                         onClick={(e) => {
                           e.stopPropagation()
                           addItem(p, 1)
                         }}
                         aria-label="Ajouter au panier"
                         sx={{
-                          bgcolor: available ? '#E8F5EC' : '#F1F3F2',
-                          color: available ? '#087A3D' : '#9E9E9E',
+                          bgcolor: '#E8F5EC',
+                          color: '#087A3D',
                           '&:hover': { bgcolor: '#087A3D', color: '#FFFFFF' },
                         }}
                       >

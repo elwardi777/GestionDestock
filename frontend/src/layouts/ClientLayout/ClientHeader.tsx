@@ -26,6 +26,19 @@ const STORE_CATEGORY_ASSETS: Record<string, string> = {
   'paniers-prets': '/store-assets/paniers-removebg-preview.png',
 }
 
+const getTransparentCategoryAsset = (slug: string, name?: string): string | undefined => {
+  const s = (slug || '').toLowerCase()
+  if (STORE_CATEGORY_ASSETS[s]) return STORE_CATEGORY_ASSETS[s]
+  const n = (name || '').toLowerCase()
+  const key = `${s} ${n}`
+  if (key.includes('herbe')) return STORE_CATEGORY_ASSETS.herbes
+  if (key.includes('exotique')) return STORE_CATEGORY_ASSETS['fruits-exotiques']
+  if (key.includes('panier')) return STORE_CATEGORY_ASSETS['paniers-prets']
+  if (key.includes('legume') || key.includes('légume')) return STORE_CATEGORY_ASSETS.legumes
+  if (key.includes('fruit')) return STORE_CATEGORY_ASSETS.fruits
+  return undefined
+}
+
 const FALLBACK_MEGA_CATS = [
   { slug: 'fruits', name: 'Fruits', image: '/store-assets/fruits-removebg-preview.png' },
   { slug: 'legumes', name: 'Légumes', image: '/store-assets/legumes-removebg-preview.png' },
@@ -150,7 +163,9 @@ const ClientHeader: React.FC = () => {
         slug: c.slug,
         name: c.name,
         description: c.description,
-        image: c.image_url ? `${API_URL}${c.image_url}` : STORE_CATEGORY_ASSETS[c.slug],
+        image:
+          getTransparentCategoryAsset(c.slug, c.name) ||
+          (c.image_url ? `${API_URL}${c.image_url}` : undefined),
       }))
     }
     return FALLBACK_MEGA_CATS.map((c) => ({ slug: c.slug, name: c.name, image: c.image }))

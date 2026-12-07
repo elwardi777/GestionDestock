@@ -1,11 +1,12 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart, Leaf, Plus, Check } from 'lucide-react'
-import { useAppSnackbar as useSnackbar } from '../notifications/ToastProvider'
 import { Product } from '../../types'
 import { API_URL } from '../../services/api'
 import { useCart } from '../../contexts/CartContext'
 import { useFavorites } from '../../contexts/FavoritesContext'
+import { flyToCart } from '../../utils/flyToCart'
+import { spawnHeartParticles } from '../../utils/heartBurst'
 
 interface Props {
   product: Product
@@ -14,14 +15,21 @@ interface Props {
 
 const ProductCard: React.FC<Props> = ({ product, discountPercent }) => {
   const { addItem } = useCart()
-  const { enqueueSnackbar } = useSnackbar()
   const { isFavorite, isPending, toggleFavorite } = useFavorites()
   const [justAdded, setJustAdded] = useState(false)
+  const [favAnim, setFavAnim] = useState<'idle' | 'add' | 'remove'>('idle')
+  const [favAnimKey, setFavAnimKey] = useState(0)
+  const favTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (favTimerRef.current) window.clearTimeout(favTimerRef.current)
+    }
+  }, [])
 
   const favorite = isFavorite(product.id)
   const favPending = isPending(product.id)
 
-  const isOutOfStock = product.quantity <= 0 || product.stock_status === 'rupture'
   const slugOrId = product.slug || product.id
 
   const originalPrice =
@@ -29,13 +37,12 @@ const ProductCard: React.FC<Props> = ({ product, discountPercent }) => {
       ? product.selling_price / (1 - discountPercent / 100)
       : null
 
-  const handleAdd = (e: React.MouseEvent) => {
+  const handleAdd = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault()
     e.stopPropagation()
-    if (isOutOfStock) return
+    flyToCart(e.currentTarget)
     addItem(product, 1)
     setJustAdded(true)
-    enqueueSnackbar(`${product.name_fr} ajouté au panier`, { variant: 'success' })
     setTimeout(() => setJustAdded(false), 900)
   }
 
@@ -54,19 +61,32 @@ const ProductCard: React.FC<Props> = ({ product, discountPercent }) => {
 
         {discountPercent && discountPercent > 0 ? (
           <span className="sale-badge">−{discountPercent} %</span>
-        ) : product.stock_status === 'faible' ? (
-          <span className="sale-badge" style={{ background: '#d97706' }}>Stock limité</span>
         ) : null}
 
         <button
           type="button"
-          className="product-favorite"
+          className={`product-favorite${
+            favAnim === 'add'
+              ? ' product-favorite--adding'
+              : favAnim === 'remove'
+              ? ' product-favorite--removing'
+              : ''
+          }`}
           aria-label={`Favori : ${product.name_fr}`}
           aria-pressed={favorite}
           disabled={favPending}
           onClick={(e) => {
             e.preventDefault()
             e.stopPropagation()
+            if (favPending) return
+            const wasFavorite = favorite
+            if (favTimerRef.current) window.clearTimeout(favTimerRef.current)
+            setFavAnim(wasFavorite ? 'remove' : 'add')
+            setFavAnimKey((k) => k + 1)
+            if (!wasFavorite) {
+              spawnHeartParticles(e.currentTarget)
+            }
+            favTimerRef.current = window.setTimeout(() => setFavAnim('idle'), 560)
             toggleFavorite(product)
           }}
           style={{
@@ -81,22 +101,32 @@ const ProductCard: React.FC<Props> = ({ product, discountPercent }) => {
             opacity: favPending ? 0.65 : 1,
           }}
         >
-          <Heart size={15} fill={favorite ? 'currentColor' : 'none'} />
+          <Heart
+            key={favAnimKey}
+            size={15}
+            fill={favorite ? 'currentColor' : 'none'}
+            className={
+              favAnim === 'add'
+                ? 'product-favorite-icon--adding'
+                : favAnim === 'remove'
+                ? 'product-favorite-icon--removing'
+                : undefined
+            }
+          />
         </button>
 
         <button
           type="button"
           className="product-add"
           aria-label={`Ajouter ${product.name_fr} au panier`}
-          disabled={isOutOfStock}
           onClick={handleAdd}
           style={{
-            background: isOutOfStock ? '#9ca3af' : justAdded ? '#17472d' : '#238b32',
+            background: justAdded ? '#17472d' : '#238b32',
             color: '#ffffff',
             border: 'none',
             display: 'grid',
             placeItems: 'center',
-            cursor: isOutOfStock ? 'not-allowed' : 'pointer',
+            cursor: 'pointer',
             boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
             transition: 'transform 0.15s ease, background-color 0.15s ease',
           }}
@@ -114,7 +144,6 @@ const ProductCard: React.FC<Props> = ({ product, discountPercent }) => {
           {originalPrice && <del>{originalPrice.toFixed(2)} DH</del>}
         </div>
         <p className="unit">{product.unit}</p>
-        {isOutOfStock && <p className="unit" style={{ color: '#dc2626', fontWeight: 600 }}>Indisponible</p>}
       </div>
     </article>
   )

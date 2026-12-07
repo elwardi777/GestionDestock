@@ -217,9 +217,13 @@ async def list_public_products(
             {"name_fr": {"$regex": search, "$options": "i"}},
             {"name_ar": {"$regex": search, "$options": "i"}},
         ]
-    skip = (page - 1) * limit
     total = await db.products.count_documents(query)
-    products = await db.products.find(query).skip(skip).limit(limit).to_list(length=limit)
+    cursor = db.products.find(query)
+    if limit > 0:
+        skip = (page - 1) * limit
+        products = await cursor.skip(skip).limit(limit).to_list(length=limit)
+    else:
+        products = await cursor.to_list(length=None)
     result = []
     for p in products:
         p_dict = _normalize_product_images(serialize_doc(p))

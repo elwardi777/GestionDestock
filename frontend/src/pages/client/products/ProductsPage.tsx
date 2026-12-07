@@ -13,7 +13,6 @@ const ProductsPage: React.FC = () => {
   const [search, setSearch] = useState(searchParams.get('q') || '')
   const [category, setCategory] = useState(searchParams.get('category') || '')
   const [sortBy, setSortBy] = useState('default')
-  const [inStockOnly, setInStockOnly] = useState(false)
 
   useEffect(() => {
     setSearch(searchParams.get('q') || '')
@@ -55,10 +54,6 @@ const ProductsPage: React.FC = () => {
       }
     }
 
-    if (inStockOnly) {
-      list = list.filter((p) => p.quantity > 0)
-    }
-
     if (sortBy === 'price_asc') {
       list = [...list].sort((a, b) => a.selling_price - b.selling_price)
     } else if (sortBy === 'price_desc') {
@@ -68,7 +63,7 @@ const ProductsPage: React.FC = () => {
     }
 
     return list
-  }, [productsData, categories, category, inStockOnly, sortBy])
+  }, [productsData, categories, category, sortBy])
 
   const updateCategory = (slug: string) => {
     setCategory(slug)
@@ -142,19 +137,6 @@ const ProductsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="filter-group">
-            <h3>Disponibilité</h3>
-            <div className="filter-options">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={inStockOnly}
-                  onChange={(e) => setInStockOnly(e.target.checked)}
-                />
-                <span>En stock uniquement</span>
-              </label>
-            </div>
-          </div>
         </aside>
 
         {/* Main Grid */}

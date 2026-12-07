@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Button, Card, CardContent, Chip, Container, IconButton, Skeleton, Typography } from '@mui/material'
+import { Box, Button, Card, CardContent, Container, IconButton, Skeleton, Typography } from '@mui/material'
 import { Check, Heart, ShoppingCart, Trash2 } from 'lucide-react'
 import { useCart } from '../../../contexts/CartContext'
 import { useFavorites } from '../../../contexts/FavoritesContext'
@@ -85,8 +85,6 @@ const ClientFavorisPage: React.FC = () => {
             }}
           >
             {favorites.map((p, idx) => {
-              const available = p.is_active && p.quantity > 0
-              const isLimited = available && p.stock_status === 'faible'
               const isJustAdded = Boolean(justAddedIds[p.id])
               const slugOrId = p.slug || p.id
 
@@ -141,22 +139,6 @@ const ClientFavorisPage: React.FC = () => {
                         objectFit: p.image_url ? 'cover' : 'contain',
                         cursor: 'pointer',
                         transition: 'transform 400ms cubic-bezier(0.22, 1, 0.36, 1)',
-                      }}
-                    />
-
-                    <Chip
-                      label={!available ? 'Rupture' : isLimited ? 'Stock limité' : 'Disponible'}
-                      size="small"
-                      sx={{
-                        position: 'absolute',
-                        top: 12,
-                        left: 12,
-                        height: 24,
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        bgcolor: !available ? '#FEE2E2' : isLimited ? '#FEF3C7' : '#E8F5EC',
-                        color: !available ? '#DC2626' : isLimited ? '#D97706' : '#087A3D',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
                       }}
                     />
 
@@ -224,7 +206,6 @@ const ClientFavorisPage: React.FC = () => {
                     <Button
                       fullWidth
                       variant="contained"
-                      disabled={!available}
                       startIcon={isJustAdded ? <Check size={17} /> : <ShoppingCart size={17} />}
                       onClick={() => {
                         addItem(p, 1)
@@ -237,16 +218,14 @@ const ClientFavorisPage: React.FC = () => {
                       sx={{
                         py: 1.1,
                         borderRadius: '12px',
-                        background: !available
-                          ? '#CBD5E1'
-                          : isJustAdded
+                        background: isJustAdded
                           ? 'linear-gradient(135deg, #064E32 0%, #043924 100%)'
                           : 'linear-gradient(135deg, #087A3D 0%, #065F30 100%)',
                         color: '#FFFFFF',
                         textTransform: 'none',
                         fontWeight: 700,
                         fontSize: '0.9rem',
-                        boxShadow: available ? '0 4px 12px rgba(8, 122, 61, 0.22)' : 'none',
+                        boxShadow: '0 4px 12px rgba(8, 122, 61, 0.22)',
                         transition: 'transform 200ms ease, box-shadow 200ms ease',
                         '&:hover': {
                           background: 'linear-gradient(135deg, #065F30 0%, #043924 100%)',

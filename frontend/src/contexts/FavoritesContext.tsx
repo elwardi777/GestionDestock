@@ -79,10 +79,6 @@ export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         })
 
-        enqueueSnackbar(
-          nowFav ? `${product.name_fr} ajouté aux favoris` : `${product.name_fr} retiré des favoris`,
-          { variant: nowFav ? 'success' : 'info' }
-        )
         return nowFav
       } catch {
         enqueueSnackbar('Impossible de mettre à jour les favoris', { variant: 'error' })
@@ -108,7 +104,6 @@ export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             favorite_ids: nextList.map((p) => p.id),
           }
         })
-        enqueueSnackbar('Produit retiré de vos favoris', { variant: 'info' })
       } catch {
         enqueueSnackbar('Impossible de retirer ce favori', { variant: 'error' })
       } finally {
